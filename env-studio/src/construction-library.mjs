@@ -51,6 +51,35 @@ const MATERIALS = [
   glazing('mat-window-double-low-e', 'Double low-e glazing', 1.60, 0.40, 0.65),
 ];
 
+// EPiC Australia 2019 product-stage screening proxies. Mass-based factors
+// use the density of the Energy material to give a volumetric factor.
+export const EPIC_SOURCE = 'https://objects.storage.unimelb.edu.au/2016UOM009%3Afigshare/24643106/EPiCDatabase2019SummaryTable.pdf';
+const massFactors = {
+  'cement-render':[0.35,'Cement mortar'], 'cement-screed':[0.35,'Cement mortar'],
+  'gypsum-plaster':[0.44,'Gypsum plaster'], 'facing-brick':[0.32,'General brick'],
+  'clay-brick':[0.32,'General brick'], 'concrete-block':[0.24,'Concrete block'],
+  'ceramic-tile':[1.3,'Ceramic tile'], 'xps-insulation':[8,'Rigid EPS/XPS'],
+  'mineral-wool':[3.8,'Rockwool'],
+};
+for (const material of MATERIALS) {
+  const proxy=massFactors[material.id.slice(4)];
+  material.carbonUnit=material.type==='solid'?'m³':'m²';
+  if(proxy){
+    material.carbonFactor=proxy[0]*material.density;
+    material.carbonSource='EPiC 2019 · '+proxy[1];
+  } else if(material.id==='mat-reinforced-concrete'){
+    material.carbonFactor=416;
+    material.carbonSource='EPiC 2019 · 32 MPa concrete, excludes reinforcing steel';
+  } else if(material.type==='simpleGlazing'){
+    const double=material.id.includes('double');
+    material.carbonFactor=double?101:21;
+    material.carbonSource='EPiC 2019 · '+(double?'4:12:4 double glazing':'4 mm glass')+', excludes frame and coatings';
+  } else if(material.type==='airGap'){
+    material.carbonFactor=0;
+    material.carbonSource='Air cavity';
+  }
+}
+
 const layer = (materialId, thickness = undefined, resistance = undefined) => ({
   materialId,
   ...(thickness == null ? {} : { thickness }),
@@ -58,6 +87,16 @@ const layer = (materialId, thickness = undefined, resistance = undefined) => ({
 });
 
 const ASSEMBLIES = [
+  {id:'asm-eg-plastered-brick', name:'Plastered clay brick · 120 mm', category:'wall',
+    layers:[layer('mat-cement-render',0.015),layer('mat-clay-brick',0.120),layer('mat-gypsum-plaster',0.015)]},
+  {id:'asm-eg-concrete-roof', name:'Tiled concrete roof · 250 mm slab', category:'roof',
+    layers:[layer('mat-ceramic-tile',0.012),layer('mat-cement-screed',0.040),layer('mat-waterproof-membrane',undefined,0.020),layer('mat-reinforced-concrete',0.250),layer('mat-gypsum-plaster',0.015)]},
+  {id:'asm-eg-concrete-floor', name:'Tiled concrete floor · 180 mm slab', category:'floor',
+    layers:[layer('mat-cement-render',0.015),layer('mat-reinforced-concrete',0.180),layer('mat-cement-screed',0.040),layer('mat-ceramic-tile',0.012)]},
+  {id:'asm-eg-ground-floor', name:'Tiled ground floor · 180 mm slab', category:'floor',
+    layers:[layer('mat-reinforced-concrete',0.180),layer('mat-cement-screed',0.040),layer('mat-ceramic-tile',0.012)]},
+  {id:'asm-eg-single-clear-4mm', name:'Single clear glass · 4 mm', category:'window',
+    layers:[layer('mat-window-single-clear',0.004)]},
   {
     id:'asm-wall-insulated-masonry', name:'Insulated masonry wall', category:'wall',
     layers:[
@@ -146,13 +185,13 @@ export const NATIVE_CONSTRUCTION_LIBRARY = deepFreeze({
 });
 
 export const DEFAULT_ASSEMBLY_IDS = Object.freeze({
-  extWall:'asm-wall-insulated-masonry',
-  interiorWall:'asm-wall-interior-block',
-  roof:'asm-roof-insulated-concrete',
-  slab:'asm-floor-interior-slab',
-  exposedFloor:'asm-floor-exposed-insulated',
-  groundFloor:'asm-floor-ground-insulated',
-  window:'asm-window-double-low-e',
+  extWall:'asm-eg-plastered-brick',
+  interiorWall:'asm-eg-plastered-brick',
+  roof:'asm-eg-concrete-roof',
+  slab:'asm-eg-concrete-floor',
+  exposedFloor:'asm-eg-concrete-floor',
+  groundFloor:'asm-eg-ground-floor',
+  window:'asm-eg-single-clear-4mm',
 });
 
 export const CONSTRUCTION_TYPE_CATEGORIES = Object.freeze({
@@ -304,5 +343,7 @@ export function assemblyToWindowSpec(assemblyId, custom = {}) {
     uValue:performance.uValue,
     shgc:performance.shgc,
     vt:performance.visibleTransmittance,
+    ...(assembly.layers[0].materialId==='mat-window-single-clear' && assembly.layers[0].thickness===0.004
+      ? {clearGlassThickness:0.004} : {}),
   };
 }

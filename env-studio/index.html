@@ -233,6 +233,7 @@
     letter-spacing:0.1em; color:var(--dim); cursor:pointer;
     text-transform:uppercase; transition:all 0.12s;
   }
+  :is(#header-save,#header-undo,#header-redo) .lucide-icon { width:20px; height:20px; }
   .hdr-menu-btn:hover, .hdr-menu-btn.open { background:var(--panel); border-color:var(--border2); color:var(--text); }
   .hdr-dropdown {
     display:none; position:fixed; z-index:2000;
@@ -461,7 +462,7 @@
   .ribbon-schedule-bar:hover span { background:var(--green); }
   .ribbon-schedule-bar:focus-visible { outline:2px solid var(--text); outline-offset:1px; border-radius:2px; }
   .ribbon-schedule-axis { display:flex; justify-content:space-between; padding-top:3px; color:var(--dim); font:10px 'Space Mono',monospace; }
-  .ribbon-command-value { position:absolute; top:calc(100% + 1px); left:0; right:0; color:var(--dim); font:10px 'Space Mono',monospace; text-transform:none; letter-spacing:0; white-space:nowrap; }
+  .ribbon-command-value { position:absolute; bottom:-1px; left:0; right:0; color:var(--dim); font:10px 'Space Mono',monospace; text-transform:none; letter-spacing:0; white-space:nowrap; }
   .ribbon-wind-pad { display:grid; grid-template-columns:repeat(3,25px); gap:3px; }
   .ribbon-wind-pad button { width:25px; height:25px; border:1px solid var(--border2); border-radius:4px; background:var(--panel); color:var(--text); cursor:pointer; }
   .ribbon-wind-pad button:hover { background:var(--accent-dim); }
@@ -529,6 +530,14 @@
   .ribbon-tab[data-ribbon-tab="energy"] { --tab-accent:var(--green); --tab-fill:var(--green-bright); }
   .ribbon-tab[data-ribbon-tab="daylight"] { --tab-accent:var(--amber); --tab-fill:var(--amber-bright); }
   .ribbon-tab[data-ribbon-tab="solar"] { --tab-accent:var(--yellow); --tab-fill:var(--yellow-bright); }
+  .ribbon-tab[data-ribbon-tab="carbon"] { --tab-accent:var(--green); --tab-fill:var(--green); }
+  .carbon-edit { display:grid; gap:8px; max-height:65vh; overflow:auto; padding:8px; }
+  .carbon-edit [hidden] { display:none; }
+  .carbon-edit fieldset { padding:8px; min-width:0; border:1px solid var(--border2); display:grid; gap:5px; }
+  .carbon-edit label, .carbon-breakdown { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .carbon-edit input,.carbon-edit select { width:155px; max-width:48%; }
+  #carbon-results-popup h3 { margin:16px 0 6px; }
+  #carbon-results-popup .carbon-breakdown { padding:4px 0; border-bottom:1px solid var(--border2); }
   .ribbon-tab[data-ribbon-tab="wind"] { --tab-accent:var(--blue); --tab-fill:var(--blue-bright); }
   .ribbon-tab .ribbon-tab-icon { width:22px; height:22px; color:var(--tab-accent); }
   .ribbon-tab[data-ribbon-tab="model"] .ribbon-tab-icon,
@@ -1080,7 +1089,7 @@
     --accent:var(--amber); --accent-fill:var(--amber-bright); --accent-dim:rgba(var(--amber-rgb),0.15);
     --physics-accent-rgb:var(--amber-rgb);
   }
-  :is(.settings-sidebar,.results-drawer)[data-physics="energy"] {
+  :is(.settings-sidebar,.results-drawer)[data-physics="energy"], .results-drawer[data-physics="carbon"] {
     --accent:var(--green); --accent-fill:var(--green-bright); --accent-dim:rgba(var(--green-rgb),0.15);
     --physics-accent-rgb:var(--green-rgb);
   }
@@ -1691,6 +1700,10 @@
     display:flex; flex-direction:column; gap:8px; align-items:stretch;
     width:280px; max-width:calc(100% - 24px); box-sizing:border-box;
     max-height:calc(100% - 20px); overflow-y:auto; pointer-events:none;
+  }
+  body:not([data-ribbon-tab="model"]) .main-area:has(> .results-drawer[data-edge="right"][data-expanded="true"]:not([hidden])) > #right-popups {
+    right:calc(var(--results-drawer-width, 0px) + 18px);
+    max-width:calc(100% - var(--results-drawer-width, 0px) - 30px);
   }
   #right-popups > * { pointer-events:auto; }
   .side-popup {
@@ -2372,6 +2385,12 @@
     background:var(--overlay-backdrop); align-items:center; justify-content:center;
   }
   .adv-modal.show { display:flex; }
+  #ifc3d-modal {
+    position:fixed; inset:0; z-index:10000; display:grid; place-items:center;
+    padding:16px; background:var(--overlay-backdrop); color:var(--text);
+  }
+  #ifc3d-modal[hidden] { display:none; }
+  #ifc3d-modal .adv-box { max-height:100%; overflow:auto; }
   .adv-box {
     background:var(--surface); border:1px solid var(--border2); border-radius:10px;
     padding:20px 22px; width:min(560px, calc(100vw - 32px));
@@ -2657,6 +2676,26 @@
     .adv-grid,.energy-color-grid { grid-template-columns:1fr; }
     .energy-color-grid { max-width:380px; margin-inline:auto; }
   }
+
+  .equipment-dialog { max-height:var(--equipment-room); overflow:auto; }
+  .equipment-dialog form,.equipment-dialog section { display:grid; gap:10px; }
+  .equipment-dialog .ribbon-schedule-controls { width:100%; }
+  .equipment-dialog p { margin:0; color:var(--accent); }
+  .equipment-dialog p:empty { display:none; }
+  .equipment-dialog fieldset { display:grid; grid-template-columns:1fr 1fr; align-items:end; gap:8px; padding:10px; min-width:0; border:1px solid var(--border); border-radius:6px; background:var(--panel); }
+  .equipment-dialog label { display:grid; gap:3px; font-size:var(--fs-control); color:var(--dim); }
+  .equipment-dialog label:has(select),.equipment-dialog label:has([data-name]) { grid-column:1/-1; }
+  .equipment-dialog .adv-inp,.equipment-dialog .dl-select { width:100%; min-width:0; }
+  .equipment-dialog footer { display:flex; align-items:center; justify-content:flex-end; gap:6px; }
+  .equipment-dialog footer output { margin-right:auto; }
+.wind-measure-card{border:1px solid var(--border);border-radius:8px;padding:10px;margin:6px 0;color:var(--text)}
+.wind-measure-card header,.wind-measure-values{display:flex;gap:10px;align-items:center}
+.wind-measure-card input{min-width:0;flex:1;color:inherit;background:transparent;border:0}
+.wind-measure-card button{color:var(--dim);background:transparent;border:0;cursor:pointer}
+.wind-measure-values{margin:8px 0;flex-wrap:wrap}
+.wind-measure-values>div{flex:1;font-size:11px}
+.wind-measure-values small,.wind-measure-card footer{display:block;color:var(--dim);font-size:var(--fs-caption)}
+.wind-measure-values strong{font-size:21px;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body class="ribbon-phase2 ribbon-phase3" data-physics="energy">
@@ -2823,6 +2862,10 @@
     <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/>
   </symbol>
   <symbol id="ribbon-tab-solar" viewBox="0 0 24 24"><path d="M11 2h2"/><path d="m14.28 14-4.56 8"/><path d="m21 22-1.558-4H4.558"/><path d="M3 10v2"/><path d="M6.245 15.04A2 2 0 0 1 8 14h12a1 1 0 0 1 .864 1.505l-3.11 5.457A2 2 0 0 1 16 22H4a1 1 0 0 1-.863-1.506z"/><path d="M7 2a4 4 0 0 1-4 4"/><path d="m8.66 7.66 1.41 1.41"/></symbol>
+  <symbol id="hvac-vav" viewBox="0 0 24 24"><path d="M2 9h4V6h12v3h4v6h-4v3H6v-3H2zM9 15l6-6"/></symbol>
+  <symbol id="hvac-fcu" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="12" r="3"/><path d="M14 8v8m3-8v8m3-8v8"/></symbol>
+  <symbol id="hvac-split" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="10" rx="2"/><path d="M5 11h14M7 17l-1 3m6-3v3m5-3 1 3"/></symbol>
+  <symbol id="lucide-leaf" viewBox="0 0 24 24"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></symbol>
   <symbol id="ribbon-tab-wind" viewBox="0 0 24 24">
     <path d="M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>
   </symbol>
@@ -2880,6 +2923,8 @@
         <button type="button" class="hdr-dd-item cloud-menu-item" id="cloud-save-menu"><span class="di" aria-hidden="true">☁</span>Save to Cloud</button>
         <div class="hdr-dd-item" onclick="closeMenus();document.getElementById('file-load').click()"><span class="di">📂</span>Open<span class="dk">Ctrl+O</span></div>
         <button type="button" class="hdr-dd-item cloud-menu-item" id="cloud-open-menu"><span class="di" aria-hidden="true">☁</span>Open Cloud Project…</button>
+        <div class="hdr-dd-item" onclick="closeMenus();document.getElementById('local-run-file').click()">Load simulation run…</div>
+        <div class="hdr-dd-item" id="desktop-run-folder" style="display:none" onclick="closeMenus();desktopRunStorage()('open_simulation_folder').catch(e=>flashHint(String(e),'warning'))">Open saved runs folder</div>
         <div class="hdr-dd-item" onclick="closeMenus();document.getElementById('file-load-image').click()"><span class="di">🖼</span>Import Image (JPG/PNG/GIF)</div>
         <div class="hdr-dd-item" onclick="closeMenus();openImageManager()"><span class="di">🗂</span>Manage Images</div>
         <div class="hdr-dd-item" onclick="closeMenus();document.getElementById('file-load-ifc').click()"><span class="di">🏗</span>Import IFC (Walls + Zones)</div>
@@ -2926,6 +2971,9 @@
     </button>
   </div>
 
+<button type="button" class="hdr-menu-btn" id="header-save" title="Save" aria-label="Save" onclick="saveToFile()" ><svg class="lucide-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2z M7 3v6h9V3 M7 21v-8h10v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="hdr-menu-btn" id="header-undo" title="Undo" aria-label="Undo" onclick="undo()" disabled><svg class="lucide-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12l5-5 M3 12h11a6 6 0 0 1 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+<button type="button" class="hdr-menu-btn" id="header-redo" title="Redo" aria-label="Redo" onclick="redo()" disabled><svg class="lucide-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12l-5-5 M21 12H10a6 6 0 0 0-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <!-- View toggle -->
   <div class="view-toggle">
     <button class="vt-btn active" id="vt-2d" onclick="setViewMode('2d')">2D</button>
@@ -3008,6 +3056,9 @@
     </button>
     <button class="ribbon-tab" type="button" role="tab" aria-selected="false" data-ribbon-tab="wind">
       <svg class="lucide-icon ribbon-tab-icon" aria-hidden="true"><use href="#ribbon-tab-wind"/></svg><span>Wind</span>
+    </button>
+    <button class="ribbon-tab" type="button" role="tab" aria-selected="false" data-ribbon-tab="carbon">
+      <svg class="lucide-icon ribbon-tab-icon" aria-hidden="true"><use href="#lucide-leaf"/></svg><span>Carbon</span>
     </button>
     <button class="ribbon-tab" type="button" role="tab" aria-selected="false" data-ribbon-tab="view">
       <svg class="lucide-icon ribbon-tab-icon" aria-hidden="true"><use href="#ribbon-tab-view"/></svg><span>View</span>
@@ -3863,6 +3914,7 @@
   </aside><!-- /settings-sidebar -->
 
     <input type="file" id="file-load" accept=".json" style="display:none" onchange="loadFromFile(event)">
+    <input type="file" id="local-run-file" accept=".envrun" hidden onchange="loadLocalRun(this)">
     <input type="file" id="file-load-image" accept="image/jpeg,image/png,image/gif,image/webp" style="display:none" onchange="onImageFileSelected(event)">
     <input type="file" id="solar-result-file" accept=".json" style="display:none" onchange="solarImportJSON(event)">
     <input type="file" id="en-library-file" accept=".json" style="display:none" onchange="enImportConstructionLibrary(event)">
@@ -4028,11 +4080,11 @@
       </div>
     </div>
   <input type="file" id="file-load-ifc" accept=".ifc" style="display:none" onchange="onIFCFileSelected3D(event)">
-  <div class="adv-modal" id="ifc3d-modal">
+  <div id="ifc3d-modal" role="dialog" aria-modal="true" aria-labelledby="ifc3d-title" hidden>
     <div class="adv-box" style="width:min(480px, calc(100vw - 32px));">
       <div class="adv-hdr">
-        <span>Import IFC — Walls + Zones</span>
-        <button onclick="closeIFC3DModal()">×</button>
+        <span id="ifc3d-title">Import IFC — Walls + Zones</span>
+        <button type="button" aria-label="Close IFC import" onclick="closeIFC3DModal()">×</button>
       </div>
       <div style="font-family:'Space Mono',monospace;font-size:var(--fs-caption);color:var(--dim);margin-bottom:10px;line-height:1.5;">
         Walls are traced into enclosed zones the same way the wall-drawing
@@ -4046,7 +4098,7 @@
         <label style="display:flex;align-items:center;gap:6px;"><input type="radio" name="ifc3d-mode" value="replace">Replace current model</label>
       </div>
       <div class="adv-actions">
-        <button class="adv-btn" onclick="closeIFC3DModal()">Cancel</button>
+        <button class="adv-btn" id="ifc3d-cancel" onclick="closeIFC3DModal()">Cancel</button>
         <button class="adv-btn ok" onclick="commitIFC3DImport()">Import</button>
       </div>
     </div>
@@ -4252,6 +4304,9 @@
       <div class="props-title">
         <span class="energy-results-heading">Daylight Results</span>
         <span class="energy-results-title-tools">
+          <button type="button" class="en-schedule-edit" onclick="saveLocalRun('daylight')">Save run</button>
+          <label class="slbl" title="Include the illuminance matrix for point-in-time views"><input id="save-daylight-hourly" type="checkbox" checked> Hourly playback</label>
+          <button type="button" class="en-schedule-edit" onclick="document.getElementById('local-run-file').click()">Load run</button>
           <span class="physics-sim-history" id="dl-sim-history" aria-label="Daylight simulation result history" hidden>
             <button type="button" class="physics-sim-nav" id="dl-sim-prev" onclick="dlStepSimulationHistory(-1)" aria-label="Show previous daylight simulation">&lt;</button>
             <span class="physics-sim-name-field">
@@ -4383,6 +4438,8 @@
           <button type="button" data-energy-result-view="compare" aria-pressed="false">Compare</button>
         </div>
         <span class="energy-results-title-tools">
+          <button type="button" class="en-schedule-edit" onclick="saveLocalRun('energy')">Save run</button>
+          <button type="button" class="en-schedule-edit" onclick="document.getElementById('local-run-file').click()">Load run</button>
           <span class="energy-sim-history" id="en-sim-history" aria-label="Energy simulation result history" hidden>
             <button type="button" class="energy-sim-nav" id="en-sim-prev" onclick="enStepSimulationHistory(-1)" aria-label="Show previous energy simulation">&lt;</button>
             <span class="energy-sim-name-field">
@@ -4489,6 +4546,8 @@
       <div class="props-title">
         <span class="energy-results-heading">Solar Results</span>
         <span class="energy-results-title-tools">
+          <button type="button" class="en-schedule-edit" onclick="saveLocalRun('solar')">Save run</button>
+          <button type="button" class="en-schedule-edit" onclick="document.getElementById('local-run-file').click()">Load run</button>
           <span class="physics-sim-history" id="solar-sim-history" aria-label="Solar simulation result history" hidden>
             <button type="button" class="physics-sim-nav" id="solar-sim-prev" onclick="solarStepSimulationHistory(-1)" aria-label="Show previous solar simulation">&lt;</button>
             <span class="physics-sim-name-field">
@@ -4599,7 +4658,12 @@
         </span>
       </div>
       <div class="side-popup-body">
-        <div id="wind-zones-list"><div style="font-size:var(--fs-caption);color:var(--dim);padding:4px 0;">No zones — use the Zone tool to measure average wind speed in an area.</div></div>
+        <div id="wind-zones-list"><div style="font-size:var(--fs-caption);color:var(--dim);padding:4px 0;">Enclose a room to measure its wind automatically, or draw a custom measurement zone.</div></div>
+        <details style="font-size:var(--fs-caption);margin-top:5px;"><summary>Estimates and rating thresholds</summary>
+          Direct outdoor ACH estimates wind entering through exterior wall openings per hour, divided by room volume. The 2D model assumes uniform velocity over each open height. Only direct outdoor inflow counts toward ACH. The room balance includes transfer openings. ACH is withheld when inflow and outflow differ by more than 20% of the larger flow or the grid covers more than 20% of any opening with solid cells. Stack effects and mechanical ventilation are excluded.
+          The office reference is 0.425 L/s per m², using 5 people per 100 m². Env Studio rates flow and ACH low below the reference, medium from 1× to below 2×, and high at 2× or more. Age bands run in reverse. These are screening estimates.
+          <a href="https://www.ashrae.org/file%20library/technical%20resources/standards%20and%20guidelines/standards%20addenda/62_1_2022_w_20250930.pdf" target="_blank" rel="noopener">ASHRAE 62.1-2022, Table 6-1</a>
+        </details>
         <button class="zone-btn" onclick="exportWindZonesCSV()" style="width:100%;margin-top:6px;font-size:var(--fs-caption);padding:5px;">⬇ Export Zones CSV</button>
       </div>
     </div>
@@ -4613,6 +4677,7 @@
         aria-controls="settings-results-dock" aria-expanded="false"><span>Results</span></button>
       <div class="results-drawer-slide">
         <div class="settings-results-dock" id="settings-results-dock" inert>
+          <div class="side-popup" id="carbon-results-popup" data-physics-result="carbon"></div>
           <p class="results-drawer-empty" id="ribbon-results-empty" hidden></p>
         </div>
       </div>
@@ -8793,10 +8858,13 @@ function ribbonResetEnergyScope() {
     daylightParams.energyDefaults.constructions={};
     daylightParams.energyDefaults.energyProps={};daylightParams.energyDefaults.schedules={};
     daylightParams.energyDefaults.siteEnergy=normalizeEnergySiteSettings({});
-  } else scope.zoneIds.forEach(id=>{
+  } else {
+    if (scope.kind==='level') for (const category of ['equipment','lighting','occupancy']) delete levels[scope.levelIdx][category+'Input'];
+    scope.zoneIds.forEach(id=>{
     const identity=zpFindIdentity(id);
     if(identity){delete identity.constructions;delete identity.energyProps;delete identity.schedules;}
-  });
+    });
+  }
   refreshDerivedFromBlocks();recompileBTM();enBuildDefaultsPanel();zpRestoreZoneInputs();drawAll2D();
 }
 function ribbonSetAssemblyTint(type) { ribbonAssemblyTintType=type;drawAll2D(); }
@@ -9833,6 +9901,7 @@ function cloneJSON(v) {
 
 function captureEditorState() {
   return {
+    buildingEnergyProps:cloneJSON(daylightParams.energyDefaults.energyProps),
     blockModel: blockModel.toJSON(),
     shadeComponents: cloneJSON(shadeComponents),
     componentBlocks: cloneJSON(componentBlocks),
@@ -9865,6 +9934,7 @@ function restoreEditorState(state) {
   cancel3DDraft();
   window.envSim3D?.endTransformPreview?.();
   window.envSim3D?.setTransformInteractionActive?.(false);
+  if (state.buildingEnergyProps) daylightParams.energyDefaults.energyProps=cloneJSON(state.buildingEnergyProps);
   blockModel = BlockModel.fromJSON(state.blockModel || {});
   shadeComponents = Array.isArray(state.shadeComponents) ? cloneJSON(state.shadeComponents) : [];
   componentBlocks = Array.isArray(state.componentBlocks) ? cloneJSON(state.componentBlocks) : [];
@@ -9947,6 +10017,8 @@ function redo() {
   updateUndoRedoBtns();
 }
 function updateUndoRedoBtns() {
+  document.getElementById('header-undo').disabled = !undoStack.length;
+  document.getElementById('header-redo').disabled = !redoStack.length;
   const u = document.getElementById('btn-undo'), r = document.getElementById('btn-redo');
   if (u) { u.style.opacity = undoStack.length ? '1' : '0.4'; u.style.pointerEvents = undoStack.length ? 'auto' : 'none'; }
   if (r) { r.style.opacity = redoStack.length ? '1' : '0.4'; r.style.pointerEvents = redoStack.length ? 'auto' : 'none'; }
@@ -20243,6 +20315,7 @@ function recompileBTM() {
     reconcileIdentitiesForCompile(btm);
   }
   lastBTM = btm;
+  updateWindZonesList();
 
   document.getElementById('h-walls').textContent = btm.zones.length;
   document.getElementById('hud-zones').textContent = btm.zones.length;
@@ -20810,6 +20883,19 @@ function imgCtxAction(action) {
 // ══════════════════════════════════════════════════════════════
 
 let _ifc3DParsed = null;
+let _ifc3DBackground = [];
+
+function openIFC3DModal() {
+  const modal = document.getElementById('ifc3d-modal');
+  if (!modal.hidden) return;
+  document.body.append(modal);
+  _ifc3DBackground = [...document.body.children].filter(element =>
+    element instanceof HTMLElement && element !== modal && !element.inert &&
+    !['SCRIPT', 'STYLE', 'LINK'].includes(element.tagName));
+  for (const element of _ifc3DBackground) element.inert = true;
+  modal.hidden = false;
+  document.getElementById('ifc3d-cancel').focus();
+}
 
 function onIFCFileSelected3D(e) {
   const file = e.target.files && e.target.files[0];
@@ -20823,7 +20909,7 @@ function onIFCFileSelected3D(e) {
         return;
       }
       populateIFC3DStoreyList();
-      document.getElementById('ifc3d-modal')?.classList.add('show');
+      openIFC3DModal();
     } catch (err) {
       flashHint('⚠ IFC parse error: ' + err.message, 'warning');
       console.error('[IFC3D] parse error', err);
@@ -20834,7 +20920,10 @@ function onIFCFileSelected3D(e) {
 }
 
 function closeIFC3DModal() {
-  document.getElementById('ifc3d-modal')?.classList.remove('show');
+  document.getElementById('ifc3d-modal').hidden = true;
+  for (const element of _ifc3DBackground) element.inert = false;
+  _ifc3DBackground = [];
+  document.getElementById('menu-file')?.focus();
   _ifc3DParsed = null;
 }
 
@@ -23728,6 +23817,8 @@ function sampleWindBuildingZones() {
     if (!count) return;
     const average = sum / count;
     samples.push({
+      levelIdx:activeLevel,points,height:zone.height,
+      exchange:windRoomOutdoorExchange(zone, domain, lastBTM.surfaces),
       id:zone.id || `zone-${index + 1}`,
       name:zone.name || `Zone ${index + 1}`,
       average,
@@ -23885,6 +23976,7 @@ function updateWindIndoorVelocity(now = performance.now(), force = false) {
     }
   }
   drawWindConvergenceGraph();
+  if (!windZones.length) refreshWindMeasurementCards(force);
   return snapshot;
 }
 
@@ -24219,7 +24311,7 @@ function toggleSim(){
     if (velX) velX.fill(0); if (velY) velY.fill(0);
     globalAvgMs = null;
     resetWindIndoorVelocityResults();
-    windZones.forEach(z => { z.avg = null; });
+    windZones.forEach(z => { z.avg = null; z.exchange = null; z.tagText = ""; });
     updateWindZonesList();
     document.getElementById('pscale-overlay').classList.remove('show');
     syncWindRunControls();
@@ -24628,6 +24720,86 @@ function setWindEntityProp(prop, val) {
 }
 
 // ── Measurement zones (ported measureZones — field-based average) ──────────
+function buildWindOpeningProbes(zone, domain, surfaces) {
+  const cellM = CELL / SIM_PX_PER_M;
+  const gridX = x => (x - domain.xMin) / cellM;
+  const gridY = y => (y - domain.yMin) / cellM;
+  if (!(zone.volume > 0) || zone.footprint.some(p =>
+    gridX(p.x) < 0 || gridX(p.x) > GW || gridY(p.y) < 0 || gridY(p.y) > GH)) return null;
+  const probes = [];
+  for (const wall of surfaces) {
+    if (wall.zoneId !== zone.id || wall.type !== 'Wall' || !['Outdoors','Surface'].includes(wall.boundary)) continue;
+    const spans = [];
+    for (const op of wall.windows || []) {
+      if (wall._roofClosure || op.hostKind === 'roofClosure') continue;
+      const fraction = op.aperture?.openFraction ?? 1;
+      if (!(fraction > 0 && op.height > 0)) continue;
+      const dx = (op.x2 - op.x1) * fraction, dy = (op.y2 - op.y1) * fraction;
+      const width = Math.hypot(dx, dy);
+      if (!width) continue;
+      // Detect overlapping effective openings on the same wall before summing.
+      const axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      const center = (op[axis+'1'] + op[axis+'2']) / 2;
+      const half = Math.abs(axis === 'x' ? dx : dy) / 2;
+      const span = {lo:center-half, hi:center+half, bottom:op.z0 ?? 0, top:(op.z0 ?? 0)+op.height};
+      if (spans.some(s => Math.min(span.hi,s.hi)-Math.max(span.lo,s.lo)>1e-7 &&
+          Math.min(span.top,s.top)-Math.max(span.bottom,s.bottom)>1e-7)) return null;
+      spans.push(span);
+      const x = gridX((op.x1 + op.x2 - dx) / 2), y = gridY((op.y1 + op.y2 - dy) / 2);
+      // Split the aperture at grid lines so each velocity represents its exact share of open area.
+      const cuts = [0, 1];
+      for (const [start, delta] of [[x, dx / cellM], [y, dy / cellM]]) {
+        const end = start + delta;
+        for (let line = Math.floor(Math.min(start, end)) + 1; line < Math.max(start, end); line++)
+          cuts.push((line - start) / delta);
+      }
+      cuts.sort((a,b) => a-b);
+      for (let i = 1; i < cuts.length; i++) {
+        const mid = (cuts[i-1] + cuts[i]) / 2;
+        const gx = Math.floor(x + mid * dx / cellM), gy = Math.floor(y + mid * dy / cellM);
+        if (gx < 0 || gx >= GW || gy < 0 || gy >= GH) return null;
+        const area = width * op.height * (cuts[i] - cuts[i-1]);
+        if (area > 0) probes.push({id:ci(gx,gy), opening:op, normal:wall.normal, area, outdoor:wall.boundary === 'Outdoors'});
+      }
+    }
+  }
+  return probes;
+}
+
+// Geometry changes replace the compiled surfaces. Cache only the current grid per room.
+const windOpeningCache = new WeakMap();
+function windRoomOutdoorExchange(zone, domain, surfaces) {
+  const key = [CELL, GW, GH, domain.xMin, domain.yMin].join(',');
+  let cached = windOpeningCache.get(zone);
+  if (!cached || cached.key !== key || cached.surfaces !== surfaces) {
+    cached = {key, surfaces, probes:buildWindOpeningProbes(zone, domain, surfaces)};
+    windOpeningCache.set(zone, cached);
+  }
+  if (!cached.probes) return null;
+  let flow = 0, inflow = 0, outflow = 0, blockedArea = 0;
+  // Probes for each opening are consecutive. Check coverage separately so a
+  // large clear window cannot mask a smaller unresolved one.
+  let previousOpening, openingArea = 0, openingBlocked = 0, worstBlockedFraction = 0;
+  for (const {id, opening, normal, area, outdoor} of cached.probes) {
+    if (opening !== previousOpening) {
+      if (openingArea) worstBlockedFraction = Math.max(worstBlockedFraction, openingBlocked / openingArea);
+      previousOpening = opening;
+      openingArea = openingBlocked = 0;
+    }
+    openingArea += area;
+    if (obstacle[id] === 1) { blockedArea += area; openingBlocked += area; continue; }
+    const q = -simSpeedToMs(velX[id]*normal.x + velY[id]*normal.y) * area;
+    if (q > 0) {
+      inflow += q;
+      if (outdoor) flow += q;
+    } else outflow -= q;
+  }
+  if (openingArea) worstBlockedFraction = Math.max(worstBlockedFraction, openingBlocked / openingArea);
+  const largest = Math.max(inflow, outflow);
+  const imbalance = largest ? Math.abs(inflow-outflow)/largest : 0;
+  return {flow, ach:3600*flow/zone.volume, inflow, outflow, imbalance, blockedArea, worstBlockedFraction,
+    reportable:imbalance <= 0.2 && worstBlockedFraction <= 0.2 + 1e-9};
+}
 function measureWindZones() {
   if (!simRunning || !velX) return;
   const S = SIM_PX_PER_M;
@@ -24649,6 +24821,7 @@ function measureWindZones() {
         if (windPtInPoly(px,py,pts)) { sum+=Math.hypot(velX[id],velY[id]); count++; }
       }
     }
+    z.exchange = null;
     if (count===0) {
       let cx=0,cy=0; for(const pt of pts){cx+=pt.x;cy+=pt.y;} cx/=pts.length; cy/=pts.length;
       if (cx < 0 || cx >= GW * CELL || cy < 0 || cy >= GH * CELL) {
@@ -24664,7 +24837,7 @@ function measureWindZones() {
     else if (z.avg<=3.0){ z.tagClass='at-strong';   z.tagText='Strong'; }
     else                 { z.tagClass='at-draft';    z.tagText='Draft'; }
   });
-  updateWindZonesList();
+  refreshWindMeasurementCards();
 }
 function windPtInPoly(px, py, pts) {
   let inside=false;
@@ -24675,27 +24848,50 @@ function windPtInPoly(px, py, pts) {
   return inside;
 }
 
-const WIND_TAG_COLORS = { 'at-stagnant':'#7a8499', 'at-optimal':'#3de8b0', 'at-strong':'#f0a832', 'at-draft':'#f05050' };
+function windMeasurementRows() {
+  const samples=new Map(windIndoorZoneSnapshot.map(sample=>[sample.id,sample]));
+  const rooms=windActiveBuildingZones().map(zone=>{
+    const sample=samples.get(zone.id);
+    const current=sample && sample.levelIdx===activeLevel && sample.height===zone.height &&
+      (sample.points===zone.footprint || (sample.points.length===zone.footprint.length &&
+        sample.points.every((p,i)=>p.x===zone.footprint[i].x && p.y===zone.footprint[i].y)));
+    const avg=current ? sample.average : null;
+    const tagClass=avg==null?'':avg<=0.5?'at-stagnant':avg<=1.5?'at-optimal':avg<=3?'at-strong':'at-draft';
+    return {automatic:true,name:zone.customName || zone.name || zone.id,points:zone.footprint,avg,
+      exchange:current ? sample.exchange : null,tagClass,
+      tagText:tagClass ? tagClass.charAt(3).toUpperCase()+tagClass.slice(4) : ''};
+  });
+  return [...windZones,...rooms];
+}
+// A human-readable drawer can refresh more slowly than the field and chart.
+let windCardRefreshAt = -Infinity;
+function refreshWindMeasurementCards(force = false) {
+  const now = performance.now();
+  if (!force && now - windCardRefreshAt < 500) return;
+  windCardRefreshAt = now;
+  updateWindZonesList();
+}
 function updateWindZonesList() {
   const list = document.getElementById('wind-zones-list');
-  if (!list) return;
-  if (windZones.length === 0) {
-    list.innerHTML = '<div style="font-size:var(--fs-caption);color:var(--dim);padding:4px 0;">No zones — use the Zone tool to measure average wind speed in an area.</div>';
+  if (!list || (list.contains(document.activeElement) && document.activeElement.matches('input'))) return;
+  const rows=windMeasurementRows();
+  if (rows.length === 0) {
+    list.innerHTML = '<div style="font-size:var(--fs-caption);color:var(--dim);padding:4px 0;">Enclose a room to measure its wind automatically, or draw a custom measurement zone.</div>';
     return;
   }
-  list.innerHTML = windZones.map((z, zi) => {
-    const zcol = windZoneColor(zi);
-    const speed = z.avg != null ? z.avg.toFixed(2) + ' m/s' : '— m/s';
-    const tagCol = WIND_TAG_COLORS[z.tagClass] || 'var(--dim)';
-    return `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--border);">
-      <input style="flex:1;min-width:0;background:none;border:none;color:${zcol};font-family:'Space Mono',monospace;font-size:var(--fs-body);" value="${z.name}"
-        onchange="renameWindZone(${zi}, this.value)" onclick="this.select()" title="Click to rename">
-      <span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--text);">${speed}</span>
-      <span style="font-size:var(--fs-meta);font-weight:700;color:${tagCol};text-transform:uppercase;">${z.tagText || '—'}</span>
-      <button style="background:none;border:none;color:var(--red);cursor:pointer;font-size:10px;" onclick="deleteWindZone(${zi})" title="Delete zone">✕</button>
-    </div>`;
+  list.innerHTML = rows.map((z, zi) => {
+    const metric = (label,value,unit,tip) => `<div title="${tip}"><small>${label}</small><strong>${value}</strong> ${unit}</div>`;
+    return `<article class="wind-measure-card"><header>
+      ${z.automatic ? `<b>${energyEscape(z.name)}</b>` : `<input aria-label="Zone name" value="${energyEscape(z.name)}" onchange="renameWindZone(${zi},this.value)"><button aria-label="Delete zone" onclick="deleteWindZone(${zi})">×</button>`}
+      </header><div class="wind-measure-values">
+      ${metric('Mean speed',z.avg?.toFixed(2) ?? '—','m/s','Mean magnitude of horizontal air velocity sampled inside this zone.')}
+      ${z.automatic ? metric('Estimated ACH (2D approximation)',z.exchange?.reportable ? z.exchange.ach.toFixed(2) : z.exchange ? 'Withheld' : '—',z.exchange?.reportable ? '1/h' : '', 'Inward outdoor flow through wall openings × 3600 / room volume. Assumes uniform velocity over each opening height.') : ''}
+      </div><footer title="${z.automatic ? 'Gross inward flow sampled at exterior wall openings. Nearby exhaust can re-enter.' : 'Mean wind speed in the drawn polygon.'}">${z.automatic ? 'Outdoor inflow · '+(z.exchange?.flow.toPrecision(3) ?? '—')+' m³/s' : 'Custom measurement area'}${z.tagText ? ' · '+z.tagText : ''}</footer>
+      ${z.exchange?.imbalance > 0.2 ? `<footer title="Includes exterior and interzonal openings. Difference divided by the larger flow exceeds 20%.">Flow imbalance · ${Math.round(100*z.exchange.imbalance)}% · ACH withheld</footer>` : ''}
+      ${z.exchange?.blockedArea > 0 ? `<footer>Largest grid blockage · ${(100*z.exchange.worstBlockedFraction).toFixed(1)}% of an opening${z.exchange.worstBlockedFraction > 0.2 + 1e-9 ? ' · refine the grid' : ' · flow uses the resolved area'}</footer>` : ''}
+      ${z.automatic && z.avg != null && !z.exchange ? '<footer>Check domain coverage and overlapping openings</footer>' : ''}</article>`;
   }).join('');
-  const measured = windZones.filter(z => z.avg != null);
+  const measured = rows.filter(z => z.avg != null);
   if (measured.length > 1) {
     const totalAvg = measured.reduce((s,z)=>s+z.avg,0)/measured.length;
     list.innerHTML += `<div style="display:flex;justify-content:space-between;padding:4px 0;font-family:'Space Mono',monospace;font-size:9px;">
@@ -24709,19 +24905,22 @@ function deleteWindZone(zi) {
   updateWindZonesList(); drawAll2D();
 }
 function exportWindZonesCSV() {
-  if (windZones.length === 0) { flashHint('No zones to export', 'warning'); return; }
+  const zones=windMeasurementRows();
+  if (zones.length === 0) { flashHint('No zones to export', 'warning'); return; }
   const outdoorSpeed = windSpd;
   const tag = v => v<=0.5?'Stagnant':v<=1.5?'Optimal':v<=3.0?'Strong':'Draft';
-  const header = ['Zone Name','Area (m²)','Avg Wind Speed (m/s)','Comfort Status','Outdoor Wind Speed (m/s)','Outdoor Status'];
-  const rows = windZones.map(z => {
+  const header = ['Zone Name','Area (m²)','Avg Wind Speed (m/s)','Comfort Status','Outdoor Wind Speed (m/s)','Outdoor Status','Direct outdoor inflow (m³/s)','Estimated ACH (2D approximation, direct outdoor, 1/h)','Total room inflow (m³/s)','Total room outflow (m³/s)','Room flow imbalance (%)','Grid-blocked opening area (m²)'];
+  const rows = zones.map(z => {
     const pts = z.points;
     let area = 0;
     for (let i=0,j=pts.length-1;i<pts.length;j=i++) area += (pts[j].x+pts[i].x)*(pts[j].y-pts[i].y);
     return [z.name, Math.abs(area/2).toFixed(2),
       z.avg != null ? z.avg.toFixed(2) : '', z.tagText || '—',
-      outdoorSpeed.toFixed(1), tag(outdoorSpeed)];
+      outdoorSpeed.toFixed(1), tag(outdoorSpeed),
+      z.automatic ? z.exchange?.flow ?? '' : '', z.automatic && z.exchange?.reportable ? z.exchange.ach : '',
+      ...['inflow','outflow','imbalance','blockedArea'].map(k => z.automatic && z.exchange ? z.exchange[k]*(k==='imbalance'?100:1) : '')];
   });
-  const csv = [header, ...rows].map(r => r.map(v => `"${v}"`).join(',')).join('\n');
+  const csv = [header, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"','""')}"`).join(',')).join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -25052,11 +25251,30 @@ const solarParams = {
 };
 let _multiZoneAbort = false;
 
+window.getCarbonInventory = () => daylightParams.carbonInventory;
+window.setCarbonInventory = rows => {
+  daylightParams.carbonInventory = Array.isArray(rows) ? rows : null;
+  document.getElementById('carbon-results-popup').classList.remove('show');
+};
+window.getCarbonScope = () => daylightParams.carbonScope || 'building';
+window.setCarbonScope = key => {
+  daylightParams.carbonScope = key;
+  document.getElementById('carbon-results-popup').classList.remove('show');
+};
+window.carbonModel = () => {
+  enEnsureConstructionLibraryState();
+  if (!lastBTM) recompileBTM();
+  return {btm:lastBTM, library:enProjectLibrary(), defaults:daylightParams.energyDefaults.constructions,
+    choices:daylightParams.carbonAssemblies ||= {}};
+};
+window.carbonBlockLabel = id => blockModel.blocks.get(id)?.name || id;
+
 const PHYSICS_RESULT_POPUPS = Object.freeze({
   energy: 'energy-results-popup',
   daylight: 'dl-results-popup',
   solar: 'solar-results-popup',
   wind: 'wind-zones-popup',
+  carbon: 'carbon-results-popup',
 });
 
 function syncPhysicsResultPopupVisibility(mod = physicsModule) {
@@ -25101,7 +25319,12 @@ function syncActivePhysicsRunControls() {
   }
   syncWindRunControls(); // hides Wind-only Pause and Stop outside its tab
   btn.style.display = 'flex';
-  btn.classList.remove('running', 'daylight-mode', 'energy-mode', 'solar-mode', 'wind-mode');
+  btn.classList.remove('running', 'daylight-mode', 'energy-mode', 'solar-mode', 'wind-mode', 'carbon-mode');
+  if (physicsModule === 'carbon') {
+    btn.classList.add('carbon-mode');
+    lbl.textContent = 'RUN CARBON';
+    return;
+  }
   const running = physicsModule === 'daylight'
     ? !!_daylightWorker || !!_dlStepTimer
     : physicsModule === 'energy'
@@ -25180,6 +25403,7 @@ function switchPhysicsTab(mod) {
 
 // Routes the header run button to the active physics module
 function handleRunBtn() {
+  if (physicsModule === 'carbon') { window.runCarbon(); return; }
   if (physicsModule === 'wind') { toggleSim(); return; }
   if (physicsModule === 'energy') {
     if (_energyRunActive || _energyWorker) energyStop();
@@ -25491,12 +25715,16 @@ function _dlDrawAreaRaster2D(ctx, cells, metric) {
       minXm = Math.min(minXm, point.x); maxXm = Math.max(maxXm, point.x);
       minYm = Math.min(minYm, point.y); maxYm = Math.max(maxYm, point.y);
     }
-    const minX = Math.max(0, m2px(minXm)), maxX = Math.min(canvasW - 1, m2px(maxXm));
-    const minY = Math.max(0, m2px(minYm)), maxY = Math.min(canvasH - 1, m2px(maxYm));
+    // Clip in screen pixels, then sample the daylight field in model metres.
+    const pixelScale = zoomLevel / M_PER_PX;
+    const minX = Math.max(0, Math.ceil(minXm * pixelScale + panX));
+    const maxX = Math.min(canvasW - 1, Math.floor(maxXm * pixelScale + panX));
+    const minY = Math.max(0, Math.ceil(minYm * pixelScale + panY));
+    const maxY = Math.min(canvasH - 1, Math.floor(maxYm * pixelScale + panY));
     for (let py = minY; py <= maxY; py++) {
-      const y = py * M_PER_PX;
+      const y = (py - panY) / pixelScale;
       for (let px = minX; px <= maxX; px++) {
-        const x = px * M_PER_PX;
+        const x = (px - panX) / pixelScale;
         if (!_dlPointInAreaBoundary(x, y, boundary)) continue;
         let color;
         if (metric.mode === 'action') {
@@ -25524,6 +25752,7 @@ function _dlDrawAreaRaster2D(ctx, cells, metric) {
   ctx.save();
   ctx.globalAlpha = metric.mode === 'action' ? 0.86 : _dlIsPointInTimeMode(metric.mode) ? 0.82 : 0.78;
   ctx.imageSmoothingEnabled = metric.mode !== 'pit';
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(raster, 0, 0);
   ctx.restore();
 }
@@ -25909,6 +26138,10 @@ function _dlMetricState() {
 }
 
 function _dlSyncResultViewControls() {
+  const noPlayback=Boolean(_dlResultData?.hourlyOmitted);
+  for (const option of document.querySelectorAll('#dl-view-mode option')) {
+    if (_dlIsPointInTimeMode(option.value)) option.disabled=noPlayback;
+  }
   const area = document.getElementById('dl-display-area');
   const points = document.getElementById('dl-display-points');
   area?.classList.toggle('active', _dlGridDisplayMode === 'area');
@@ -26000,6 +26233,7 @@ function dlStoreSessionResult(msg) {
     summary:{ totalSamples:msg.totalSamples, passes:msg.passes, converged:msg.converged },
     display:dlSessionDisplaySnapshot(),
   };
+  rememberCompletedRun('daylight',record);
   _daylightSessionResults.push(record);
   _daylightSessionIndex = _daylightSessionResults.length - 1;
   return record;
@@ -26397,7 +26631,7 @@ function _dlRenderLog(finalIcon) {
       const liveS = Math.round((clientMs - s.workerElapsed) / 1000);
       return `<div class="dl-step-row">
         <span class="dl-step-icon"><div class="dl-spin"></div></span>
-        <span class="dl-step-label">${s.name}</span>
+        <span class="dl-step-label">${energyEscape(s.name)}</span>
         <span class="dl-step-dur" id="dl-active-time">${liveS}s</span>
       </div>`;
     }
@@ -26409,7 +26643,7 @@ function _dlRenderLog(finalIcon) {
       : `<span style="color:var(--accent)">✓</span>`;
     return `<div class="dl-step-row">
       <span class="dl-step-icon">${icon}</span>
-      <span class="dl-step-label done">${s.name}</span>
+      <span class="dl-step-label done">${energyEscape(s.name)}</span>
       <span class="dl-step-dur">${nextStep || finalIcon ? durLabel : ''}</span>
     </div>`;
   }).join('');
@@ -27107,7 +27341,7 @@ function enBuildSiteEnergySettings() {
           oninput="enUpdateSiteEnergySetting('fanPumpAllowancePct',this.value)">
       </div>
       <div style="font-family:'Space Mono',monospace;font-size:var(--fs-caption);color:var(--dim);line-height:1.5;padding-left:7px;border-left:2px solid var(--green);">
-        Site electric = heating ÷ COP + cooling ÷ COP + lights + equipment + fan/pump allowance. The allowance is a percentage of heating and cooling equipment electricity.
+        Ideal loads only. Site electric = heating ÷ COP + cooling ÷ COP + lights + equipment + fan/pump allowance. The allowance is a percentage of heating and cooling equipment electricity.
       </div>`;
     allowanceHost.dataset.built = 'true';
   }
@@ -28441,7 +28675,7 @@ function enEditorCopyMaterial(index) {
 }
 
 function enMaterialFieldHtml(field, label, value, { step='0.01', min=null, max=null } = {}) {
-  return `<div class="en-material-field"><label>${enHtml(label)}</label><input class="adv-inp" type="number" step="${step}" ${min == null ? '' : `min="${min}"`} ${max == null ? '' : `max="${max}"`} value="${enHtml(value)}" onchange="enEditorUpdateMaterial('${field}',this.value)"></div>`;
+  return `<div class="en-material-field"><label>${enHtml(label)}</label><input class="adv-inp" type="number" aria-label="${enHtml(label)}" step="${step}" ${min == null ? '' : `min="${min}"`} ${max == null ? '' : `max="${max}"`} value="${enHtml(value)}" onchange="enEditorUpdateMaterial('${field}',this.value)"></div>`;
 }
 
 function enRenderMaterialEditor() {
@@ -28465,17 +28699,28 @@ function enRenderMaterialEditor() {
     enMaterialFieldHtml('shgc','Solar heat gain coefficient',material.shgc,{step:'0.01',min:0,max:1}),
     enMaterialFieldHtml('visibleTransmittance','Visible transmittance',material.visibleTransmittance,{step:'0.01',min:0,max:1}),
   ].join('');
-  const surfaceFields = material.type === 'solid' || material.type === 'noMass' ? `
-    <div class="en-material-field"><label>Roughness</label><select class="adv-inp" style="text-align:left" onchange="enEditorUpdateMaterial('roughness',this.value)">${(window.ENERGYPLUS_ROUGHNESS || []).map(value => `<option value="${value}"${value === material.roughness ? ' selected' : ''}>${value}</option>`).join('')}</select></div>
-    ${enMaterialFieldHtml('thermalAbsorptance','Thermal absorptance',material.thermalAbsorptance,{step:'0.01',min:0,max:1})}
-    ${enMaterialFieldHtml('visibleAbsorptance','Visible absorptance',material.visibleAbsorptance,{step:'0.01',min:0,max:1})}` : '';
+  const opaque=['solid','noMass'].includes(material.type);
+  const types=state.assembly.category==='window' ? [['simpleGlazing','Simple glazing']] :
+    [['solid','Solid / massive'],['noMass','Massless resistance'],['airGap','Air gap']];
+  const unit=material.carbonUnit || (material.type==='solid'?'m³':'m²');
+  const icon=id=>`<svg class="lucide-icon" width="16" height="16" aria-hidden="true"><use href="#${id}"/></svg>`;
   body.innerHTML = `
     <div class="en-material-grid">
-      <div class="en-material-field" style="grid-column:1/-1"><label>Material name</label><input class="adv-inp" style="text-align:left" value="${enHtml(material.name)}" onchange="enEditorUpdateMaterial('name',this.value)"></div>
-      <div class="en-material-field"><label>Material type</label><input class="adv-inp" style="text-align:left" value="${enHtml(({solid:'Solid / massive',noMass:'Massless resistance',airGap:'Air gap',simpleGlazing:'Simple glazing'})[material.type])}" disabled></div>
-      ${material.type === 'solid' || material.type === 'noMass' ? enMaterialFieldHtml('solarAbsorptance','Solar absorptance · fraction of sunlight absorbed',material.solarAbsorptance,{step:'0.01',min:0,max:1}) : ''}
+      <label>Material name<input class="adv-inp" value="${enHtml(material.name)}" onchange="enEditorUpdateMaterial('name',this.value)"></label>
+      <label>Material type<select class="adv-inp" onchange="enEditorUpdateMaterial('type',this.value)">${types.map(([id,text])=>`<option value="${id}" ${id===material.type?'selected':''}>${text}</option>`).join('')}</select></label>
     </div>
-    <details class="en-assembly-advanced"><summary>Advanced settings</summary><div class="en-material-grid">${physical}${surfaceFields}</div></details>
+    <h3>${icon('ribbon-tab-energy')} Energy settings</h3><div class="en-material-grid">${physical}
+      ${opaque ? enMaterialFieldHtml('solarAbsorptance','Solar absorptance',material.solarAbsorptance,{min:0,max:1})+
+      enMaterialFieldHtml('thermalAbsorptance','Thermal absorptance',material.thermalAbsorptance,{min:0,max:1}):''}</div>
+    <h3>${icon('lucide-leaf')} Carbon settings</h3><div class="en-material-grid">
+      <label>Declared unit<select class="adv-inp" onchange="enEditorUpdateMaterial('carbonUnit',this.value)">${['m²','m³','m'].map(u=>`<option ${u===unit?'selected':''}>${u}</option>`).join('')}</select></label>
+      ${enMaterialFieldHtml('carbonFactor','Product stage · kg CO₂e/'+unit,material.carbonFactor,{step:'any'})}
+      ${unit==='m'?enMaterialFieldHtml('carbonLengthPerArea','Installed length · m/m²',material.carbonLengthPerArea,{step:'any',min:0}):''}
+      ${unit==='m³' && material.type!=='solid'?enMaterialFieldHtml('carbonThickness','Material thickness · m',material.carbonThickness,{step:'any',min:0}):''}
+      <label>Factor source<input class="adv-inp" value="${enHtml(material.carbonSource)}" onchange="enEditorUpdateMaterial('carbonSource',this.value)"></label></div>
+    ${opaque?`<details class="en-assembly-advanced"><summary>Other settings</summary><div class="en-material-grid">
+      <label>Roughness<select class="adv-inp" onchange="enEditorUpdateMaterial('roughness',this.value)">${window.ENERGYPLUS_ROUGHNESS.map(r=>`<option ${r===material.roughness?'selected':''}>${r}</option>`).join('')}</select></label>
+      ${enMaterialFieldHtml('visibleAbsorptance','Visible absorptance',material.visibleAbsorptance,{min:0,max:1})}</div></details>`:''}
     <div class="en-editor-note">Saving returns to the assembly editor. The material is added to the project library only when the assembly is saved.</div>
     <div class="adv-actions"><button class="adv-btn" onclick="enCancelMaterialCopy()">Cancel material copy</button><button class="adv-btn ok" onclick="enSaveMaterialCopy()">Save material</button></div>`;
 }
@@ -28483,7 +28728,22 @@ function enRenderMaterialEditor() {
 function enEditorUpdateMaterial(field, value) {
   const material = _enAssemblyEditorState?.pendingMaterials?.[_enAssemblyEditorState.materialEdit?.id];
   if (!material) return;
-  material[field] = ['name','roughness'].includes(field) ? value.trim() : Number(value);
+  if(field==='type'){
+    const defaults=window.NATIVE_CONSTRUCTION_LIBRARY.materials.find(item=>item.type===value);
+    for(const [key,v] of Object.entries(defaults))if(!key.startsWith('carbon') && material[key]==null)material[key]=v;
+    material.type=value;
+    material.carbonUnit=value==='solid'?'m³':'m²';
+    delete material.carbonFactor;
+    delete material.carbonSource;
+    enRenderMaterialEditor();
+  }else if(field==='carbonUnit'){
+    material.carbonUnit=value;
+    delete material.carbonFactor;
+    delete material.carbonSource;
+    enRenderMaterialEditor();
+  }else if(['name','roughness','carbonSource'].includes(field))material[field]=value.trim();
+  else if(field.startsWith('carbon') && value==='')delete material[field];
+  else material[field]=Number(value);
 }
 
 function enValidateMaterial(material) {
@@ -28494,6 +28754,11 @@ function enValidateMaterial(material) {
   const unit = (value, label) => {
     if (!Number.isFinite(Number(value)) || Number(value) < 0 || Number(value) > 1) throw new Error(`${label} must be between 0 and 1`);
   };
+  if(material.carbonFactor!=null){
+    if(!Number.isFinite(material.carbonFactor))throw new Error('Enter a finite carbon factor');
+    if(material.carbonUnit==='m')positive(material.carbonLengthPerArea,'Installed length per m²');
+    if(material.carbonUnit==='m³' && material.type!=='solid')positive(material.carbonThickness,'Material thickness');
+  }
   if (material.type === 'solid') {
     positive(material.defaultThickness, 'Default thickness'); positive(material.conductivity, 'Conductivity');
     positive(material.density, 'Density'); positive(material.specificHeat, 'Specific heat', 99.999);
@@ -28648,6 +28913,137 @@ function enImportConstructionLibrary(event) {
   reader.readAsText(file);
 }
 
+function enSelectedHvacSystem() {
+  return daylightParams.energyDefaults.energyProps.hvacType || 'ideal';
+}
+function enSelectHvacSystem(type) {
+  if (type === enSelectedHvacSystem()) return;
+  snapshotState();
+  daylightParams.energyDefaults.energyProps.hvacType = type;
+  recompileBTM();
+  window.envRibbonUI.refresh();
+}
+
+function enOpenEquipment(requested, anchor = document.activeElement) {
+  return enOpenGain('equipment',requested,anchor);
+}
+const gainEditors = {
+  equipment:{label:'Equipment', field:'equipmentPowerDensity'},
+  lighting:{label:'Lighting', field:'lightingPowerDensity', presets:{'LED bulb':9,'LED downlight':12,'LED panel':36,'LED tube':18,'Fluorescent tube':36,'Halogen spot':50,'Incandescent bulb':60}},
+  occupancy:{label:'Occupancy',field:'occupancyDensity'},
+};
+function enOpenGain(category,requested,anchor=document.activeElement) {
+  const {label,field}=gainEditors[category];
+  const inputKey=category+'Input';
+  const presets=gainEditors[category].presets || window.equipmentPresets;
+  const people=category==='occupancy';
+  const unit=people?'people':'W';
+  const selection = getEnergyCommandScope();
+  const kind = requested || (selection.kind === 'opening' ? 'zone' : selection.kind);
+  const zoneId = requested === 'zone' ? zpSelectedZoneId : selection.zoneId;
+  const ed = daylightParams.energyDefaults;
+  const level = levels[selection.levelIdx];
+  const identity = zpFindIdentity(zoneId);
+  const owner = kind === 'building' ? ed : kind === 'level' ? level : identity;
+  if (!owner) return;
+  const props = kind === 'level' ? owner : owner.energyProps || {};
+  const initial = props[inputKey];
+  const draft = cloneJSON(initial || {mode:'density', density:props[field] ?? null, rows:[]});
+  const zones = (lastBTM?.zones || []).filter(z => z.height > 0);
+  const members = zones.filter(z => kind === 'building' || (kind === 'level'
+    ? (z.levelIdx ?? 0) === selection.levelIdx : z.persistentId === zoneId));
+  let areas = {};
+  if (zones.length) {
+    const exported = window.btmToEpjson(lastBTM, {location:{latitude:0, longitude:0, timeZone:0, elevation:0},
+      constructions:enConstructionAssignmentsForExport(), constructionLibrary:enProjectLibrary()});
+    areas = exported.conditionedFloorAreaByZone;
+  }
+  const area = members.reduce((sum,z) => sum + areas[z.id], 0);
+  const title = kind === 'building' ? 'Building' : kind === 'level' ? level.name : members[0]?.name || 'Zone';
+  const dialog = document.createElement('div');
+  dialog.className = 'equipment-dialog';
+  dialog.setAttribute('aria-label', label+' · ' + title);
+  let closeEditor;
+  const fmt = n => n.toLocaleString(undefined,{maximumFractionDigits:2});
+  const otherLoad = members.some(z => {
+    const entries = [];
+    if (kind !== 'building') entries.push(ed.energyProps);
+    if (kind !== 'level') entries.push(levels[z.levelIdx ?? 0]);
+    if (kind !== 'zone') entries.push(z.energyProps);
+    return entries.some(p => p?.[inputKey] ? window.equipmentWatts(p[inputKey], 1) > 0 : p?.[field] > 0);
+  });
+  const render = () => {
+    const list = draft.mode !== 'density';
+    dialog.innerHTML = `<form>
+      <div class="ribbon-schedule-controls"><div class="ribbon-schedule-choices"><button type="button" data-mode="density" class="${!list ? 'active' : ''}" aria-pressed="${!list}">${unit}/m²</button>
+      <button type="button" data-mode="${people?'count':'list'}" class="${list ? 'active' : ''}" aria-pressed="${list}">${people?'People':'Itemized list'}</button></div></div>
+      <section></section><p role="status"></p>
+      <footer><output class="sval"></output><button type="button" class="en-schedule-edit" data-cancel>Cancel</button><button class="en-schedule-edit">Apply</button></footer></form>`;
+    const form = dialog.querySelector('form');
+    const section = form.querySelector('section');
+    const stats = () => {
+      const watts = window.equipmentWatts(draft,area);
+      form.querySelector('output').textContent = !list && draft.density === null
+        ? 'No explicit load at this scope.' : fmt(watts)+' '+unit+' · '+(area ? fmt(watts/area)+' '+unit+'/m²' : 'No conditioned floor area');
+      form.querySelector('[role=status]').textContent = watts > 0 && otherLoad
+        ? label+' entered at different scopes is counted independently.' : '';
+    };
+    for (const b of form.querySelectorAll('[data-mode]')) b.onclick = () => { draft.mode=b.dataset.mode; render(); };
+    if (people && list) {
+      section.innerHTML='<label>Number of people<input class="adv-inp" type="number" min="0" step="1" required></label>';
+      const input=section.querySelector('input');input.value=draft.count ?? 0;
+      input.oninput=()=>{draft.count=Number(input.value);stats();};
+    } else if (list) {
+      for (const [i,row] of draft.rows.entries()) {
+        const line = document.createElement('fieldset');
+        line.innerHTML = `<legend>${category==='lighting'?'Fixture':'Equipment'} ${i+1}</legend><label>Type<select class="dl-select" aria-label="Type"></select></label>
+          ${row.type === 'Custom' ? '<label>Name<input class="adv-inp" data-name required></label>' : ''}
+          <label>Quantity<input class="adv-inp" type="number" min="1" step="1" required data-count></label>
+          <label>W per unit<input class="adv-inp" type="number" min="0" step="any" required data-watts></label>
+          <label>Operating schedule<select class="dl-select" data-schedule></select></label><span class="sval"></span><button class="en-schedule-edit" type="button" aria-label="Remove ${category==='lighting'?'fixture':'equipment'}">Remove</button>`;
+        const select=line.querySelector('select');
+        for (const type of [...Object.keys(presets),'Custom']) select.add(new Option(type,type));
+        select.value=row.type;
+        select.onchange=()=>{row.type=select.value;row.watts=presets[row.type] ?? 0;render();};
+        const schedule=line.querySelector('[data-schedule]');
+        schedule.add(new Option('Use zone '+category+' schedule',''));
+        for(const [key,preset] of Object.entries(window.ENERGY_SCHEDULE_PRESETS)) schedule.add(new Option(preset.label,key));
+        schedule.value=row.schedule || '';
+        schedule.onchange=()=>{row.schedule=schedule.value;};
+        const name=line.querySelector('[data-name]');
+        if(name){name.value=row.name || '';name.oninput=()=>{row.name=name.value;};}
+        const subtotal=line.querySelector('span');
+        const update=()=>{subtotal.textContent=fmt(row.count*row.watts)+' W';stats();};
+        for(const key of ['count','watts']){
+          const input=line.querySelector('[data-'+key+']');
+          input.value=row[key];input.oninput=()=>{row[key]=Number(input.value);update();};
+        }
+        line.querySelector('button').onclick=()=>{draft.rows.splice(i,1);render();};
+        section.append(line);update();
+      }
+      const add=document.createElement('button');add.type='button';add.className='en-schedule-edit';add.textContent=category==='lighting'?'+ Add fixture':'+ Add equipment';
+      add.onclick=()=>{const type=Object.keys(presets)[0];draft.rows.push({type,count:1,watts:presets[type]});render();};
+      section.append(add);
+    } else {
+      section.innerHTML='<label>'+label+(people?' density':' power density')+' ('+unit+'/m²)<input class="adv-inp" type="number" min="0" step="any"></label>';
+      const input=section.querySelector('input');input.value=draft.density ?? '';
+      input.oninput=()=>{draft.density=input.value === '' ? null : Number(input.value);stats();};
+    }
+    stats();
+    form.querySelector('[data-cancel]').onclick=()=>closeEditor();
+    form.onsubmit=e=>{
+      e.preventDefault();
+      snapshotState();
+      const target=kind==='level' ? owner : (owner.energyProps ||= {});
+      if (!list && draft.density===null && !draft.rows.length && !draft.count) delete target[inputKey];
+      else target[inputKey]=cloneJSON(draft);
+      if (kind!=='level') delete target[field];
+      closeEditor();recompileBTM();
+    };
+  };
+  render();closeEditor=window.showEnergyCommandEditor(label+' · '+title,dialog,anchor);
+}
+
 function enUpdateEnergyPropField(field, defaultVal, rawValue) {
   const ed = daylightParams.energyDefaults;
   const v = rawValue === '' || rawValue == null ? null : parseFloat(rawValue);
@@ -28669,6 +29065,11 @@ function enRestoreDefaultsInputs() {
 
 function enDefaultEnergyPropRowsHtml(keys) {
   return keys.map(key => {
+    if (key === 'lightingPowerDensity' || key === 'occupancyDensity') {
+      const category=key==='occupancyDensity'?'occupancy':'lighting';
+      return `<div class="srow"><button type="button" class="dl-select" id="en-prop-${key}" onclick="enOpenGain('${category}','building',this)">${gainEditors[category].label}…</button></div>`;
+    }
+    if (key === 'equipmentPowerDensity') return `<div class="srow"><button type="button" class="dl-select" id="en-prop-equipmentPowerDensity" onclick="enOpenEquipment('building',this)">Equipment…</button></div>`;
     const meta = EN_PROP_FIELDS[key];
     const def = window.DEFAULT_ENERGY_PROPS[key];
     return `
@@ -28682,6 +29083,11 @@ function enDefaultEnergyPropRowsHtml(keys) {
 
 function enZoneEnergyPropRowsHtml(keys, rec, ed) {
   return keys.map(key => {
+    if (key === 'lightingPowerDensity' || key === 'occupancyDensity') {
+      const category=key==='occupancyDensity'?'occupancy':'lighting';
+      return `<div class="srow"><button type="button" class="dl-select" id="zp-prop-${key}" onclick="enOpenGain('${category}','zone',this)">${gainEditors[category].label}…</button></div>`;
+    }
+    if (key === 'equipmentPowerDensity') return `<div class="srow"><button type="button" class="dl-select" id="zp-prop-equipmentPowerDensity" onclick="enOpenEquipment('zone',this)">Equipment…</button></div>`;
     const meta = EN_PROP_FIELDS[key];
     const effectiveDefault = ed.energyProps?.[key] ?? window.DEFAULT_ENERGY_PROPS[key];
     const current = rec?.energyProps?.[key];
@@ -29123,12 +29529,16 @@ function enNccBuildAssessment() {
   const targets = window.nccEnvelopeTargets(settings);
   const zones = btm.zones.filter(zone => zone.height > 0);
   const energyFloorAreas = enEnergyFloorAreaInputs(exported, zones);
+  const installedLighting = new Map();
+  for (const light of Object.values(exported.epjson.Lights || {})) {
+    const zone=light.zone_or_zonelist_or_space_or_spacelist_name;
+    installedLighting.set(zone,(installedLighting.get(zone)||0)+light.watts_per_floor_area);
+  }
   const lightingSpaces = zones.map(zone => ({
     ...window.lightingSpecForZone(settings, zone.persistentId || zone.id), id:zone.id,
     name:zone.name || zone.id, areaM2:energyFloorAreas.bySourceId[zone.id] ?? zone.floorArea,
     heightM:zone.height, footprint:zone.footprint,
-    designWPerM2:zone.energyProps?.lightingPowerDensity
-      ?? daylightParams.energyDefaults?.energyProps?.lightingPowerDensity ?? window.DEFAULT_ENERGY_PROPS.lightingPowerDensity,
+    designWPerM2:installedLighting.get(window.sanitize(zone.id)) ?? 0,
   }));
   const lighting = window.assessNccLighting(lightingSpaces);
   const roofEntries = exported.surfaceManifest.filter(item => item.kind === 'surface' && item.assembly === 'roof');
@@ -29733,10 +30143,14 @@ async function enRunLeedV5Screen() {
       shadingPolygons:energyShadingPolygons() });
     const baselineBtm = enCarryZoneConstructionThicknesses(
       btm, window.createLeedAutomatedBaselineBtm(btm, settings, automation));
-    for (const zone of baselineBtm.zones || []) zone.energyProps = {
-      ...(ed.energyProps || {}), ...(zone.energyProps || {}),
-      lightingPowerDensity:automation.lighting.wPerM2,
-    };
+    for (const zone of baselineBtm.zones || []) {
+      zone.energyProps = {
+        ...(zone.energyProps || {}), lightingPowerDensity:automation.lighting.wPerM2,
+      };
+      delete zone.energyProps.lightingInput;
+    }
+    const baselineProps={...(ed.energyProps || {}),lightingPowerDensity:automation.lighting.wPerM2,hvacType:'ideal'};
+    delete baselineProps.lightingInput;
     const proposedConstructions = enConstructionAssignmentsForExport();
     const baselineConstructions = enCarryConstructionThicknesses({ ...proposedConstructions,
       ...window.leedAutomatedBaselineConstructions(settings, btm) }, proposedConstructions);
@@ -29746,7 +30160,7 @@ async function enRunLeedV5Screen() {
       const rotation = automation.rotations[index];
       const baselineExport = window.btmToEpjson(baselineBtm, { ...common,
         trueNorth:(btm.site?.trueNorth || 0) + rotation,
-        constructions:baselineConstructions, energyProps:{},
+        constructions:baselineConstructions, energyProps:{'*':baselineProps},levelLighting:[],
         shadingPolygons:energyShadingPolygons() });
       baselineRuns.push(await enComplianceRunWorker(
         `${index + 2}/5 Appendix G baseline · ${rotation}°`, baselineExport, baselineBtm, 'en-leed-v5-run-status'));
@@ -30018,14 +30432,14 @@ function enFmtStream(v) {
 function energySiteElectricity(energyResult = window._energyLastResult, settings) {
   const streams = energyResult?.metrics?.streams;
   if (!streams) return { ready:false };
-  const assumptions = settings == null ? energySiteSettings() : normalizeEnergySiteSettings(settings);
+  const assumptions = settings == null ? (energyResult?.savedSiteAssumptions || energySiteSettings()) : normalizeEnergySiteSettings(settings);
   const positive = value => Math.max(0, Number(value) || 0);
   const heatingThermalKWh = positive(streams.heating?.kWh);
   const coolingThermalKWh = positive(streams.cooling?.kWh);
   const lightingKWh = positive(streams.lights?.kWh);
   const equipmentKWh = positive(streams.equipment?.kWh);
-  const heatingKWh = heatingThermalKWh / assumptions.heatingCOP;
-  const coolingKWh = coolingThermalKWh / assumptions.coolingCOP;
+  const heatingKWh = streams.heatingElectric?.kWh ?? heatingThermalKWh / assumptions.heatingCOP;
+  const coolingKWh = streams.coolingElectric?.kWh ?? coolingThermalKWh / assumptions.coolingCOP;
   const reportedFanStreams = ['fans', 'pumps'].filter(key =>
     streams[key] && Number.isFinite(Number(streams[key].kWh)));
   const hasReportedFans = reportedFanStreams.length > 0;
@@ -30039,8 +30453,8 @@ function energySiteElectricity(energyResult = window._energyLastResult, settings
   let totalKWhPerM2 = null;
   let fanPumpKWhPerM2 = null;
   if (hasPerM2) {
-    const heatingPerM2 = positive(streams.heating.kWhPerM2) / assumptions.heatingCOP;
-    const coolingPerM2 = positive(streams.cooling.kWhPerM2) / assumptions.coolingCOP;
+    const heatingPerM2 = streams.heatingElectric?.kWhPerM2 ?? positive(streams.heating.kWhPerM2) / assumptions.heatingCOP;
+    const coolingPerM2 = streams.coolingElectric?.kWhPerM2 ?? positive(streams.cooling.kWhPerM2) / assumptions.coolingCOP;
     const reportedFanPerM2 = reportedFanStreams.every(key => Number.isFinite(Number(streams[key].kWhPerM2)))
       ? reportedFanStreams.reduce((sum, key) => sum + positive(streams[key].kWhPerM2), 0) : null;
     fanPumpKWhPerM2 = hasReportedFans && reportedFanPerM2 != null
@@ -30086,7 +30500,7 @@ function enRenderSiteElectricity(energyResult = window._energyLastResult) {
   const fanNote = site.fanPumpSource === 'reported'
     ? 'Fans/pumps use the reported EnergyPlus electric stream.'
     : `Fans/pumps use the ${site.assumptions.fanPumpAllowancePct.toFixed(0)}% allowance.`;
-  breakdownEl.textContent = `Heating ${Math.round(site.heatingKWh).toLocaleString('en-US')} · Cooling ${Math.round(site.coolingKWh).toLocaleString('en-US')} · Fans/pumps ${Math.round(site.fanPumpKWh).toLocaleString('en-US')} · Lights + equipment ${Math.round(site.lightingKWh + site.equipmentKWh).toLocaleString('en-US')} kWh/yr. ${fanNote} Fixed-COP screening estimate; all HVAC energy is treated as electricity.`;
+  breakdownEl.textContent = `Heating ${Math.round(site.heatingKWh).toLocaleString('en-US')} · Cooling ${Math.round(site.coolingKWh).toLocaleString('en-US')} · Fans/pumps ${Math.round(site.fanPumpKWh).toLocaleString('en-US')} · Lights + equipment ${Math.round(site.lightingKWh + site.equipmentKWh).toLocaleString('en-US')} kWh/yr. ${fanNote} ${energyResult.metrics.streams.heatingElectric ? 'HVAC electricity comes from simulated system meters.' : 'HVAC electricity is estimated using the selected COPs.'}`;
 }
 window.enRenderSiteElectricity = enRenderSiteElectricity;
 
@@ -30675,6 +31089,7 @@ function enStoreSimulationResult(msg, status) {
     errText:String(msg.errText || ''),
   });
   _energySessionIndex = _energySessionResults.length - 1;
+  rememberCompletedRun('energy',enCurrentSimulationRecord());
   return enCurrentSimulationRecord();
 }
 
@@ -31259,7 +31674,7 @@ function solarNormalizeSimulationName(value, fallback) {
   return Array.from(String(value ?? '').trim() || fallback).slice(0, 15).join('');
 }
 
-function solarStoreSessionResult(result, status) {
+function solarStoreSessionResult(result, status, completed=true) {
   const number = _solarSessionResults.length + 1;
   const record = {
     number,
@@ -31269,6 +31684,8 @@ function solarStoreSessionResult(result, status) {
     status,
     display:solarSessionDisplaySnapshot(),
   };
+  if (completed) rememberCompletedRun('solar',record);
+  else {record.projectName=projectName;record.geometry=zonesFingerprint(lastBTM);}
   _solarSessionResults.push(record);
   _solarSessionIndex = _solarSessionResults.length - 1;
   return record;
@@ -31628,7 +32045,7 @@ function solarRenderTable(id, dimension) {
     const periodSum = values => Array.isArray(month) ? month.reduce((sum, index) => sum + (+values?.[index] || 0), 0) : values?.[month];
     const total = month == null ? row.kWh : periodSum(row.monthlyKWh);
     const intensity = month == null ? row.kWhM2 : periodSum(row.monthlyKWhM2);
-    html.push(`<tr data-solar-key="${String(row.key).replaceAll('"', '&quot;')}" onclick="solarFilterGroup('${dimension}',this.dataset.solarKey)"><td>${row.label}</td><td>${row.areaM2.toFixed(1)}<small>m²</small></td><td>${Number.isFinite(intensity) ? intensity.toFixed(1) : '—'}<small>kWh/m²</small></td><td>${Number.isFinite(total) ? total.toFixed(0) : '—'}<small>kWh</small></td></tr>`);
+    html.push(`<tr data-solar-key="${String(row.key).replaceAll('"', '&quot;')}" onclick="solarFilterGroup('${dimension}',this.dataset.solarKey)"><td>${energyEscape(row.label)}</td><td>${row.areaM2.toFixed(1)}<small>m²</small></td><td>${Number.isFinite(intensity) ? intensity.toFixed(1) : '—'}<small>kWh/m²</small></td><td>${Number.isFinite(total) ? total.toFixed(0) : '—'}<small>kWh</small></td></tr>`);
   });
   document.getElementById(id).innerHTML = html.join('');
 }
@@ -31646,7 +32063,7 @@ function solarRenderTables() {
     const month = solarMonthIndex();
     document.getElementById('solar-window-contrib-table').innerHTML = '<tr><th>Window</th><th>Interior direct</th></tr>' + contrib.map(row => {
       const value = month == null ? row.kWh : Array.isArray(month) ? month.reduce((sum, index) => sum + (+row.monthlyKWh[index] || 0), 0) : row.monthlyKWh[month];
-      return `<tr data-solar-key="${row.sourceId}" onclick="solarFilterGroup('surface',this.dataset.solarKey)"><td>${row.sourceId}</td><td>${value.toFixed(1)} kWh</td></tr>`;
+      return `<tr data-solar-key="${energyEscape(row.sourceId)}" onclick="solarFilterGroup('surface',this.dataset.solarKey)"><td>${energyEscape(row.sourceId)}</td><td>${value.toFixed(1)} kWh</td></tr>`;
     }).join('');
   }
 }
@@ -31728,7 +32145,7 @@ function solarRenderResult() {
   if (!_solarLastResult) return;
   solarRenderCrosscheck();
   const warnings = [...(_solarLastResult.warnings || []), ...(_solarLastResult.runWarnings || []).map(message => ({ type: message }))];
-  document.getElementById('solar-warnings').innerHTML = warnings.length ? warnings.map(w => `<div>⚠ ${w.message || w.type}${w.actualGridSize ? ` · grid ${w.actualGridSize.toFixed(2)} m` : ''}</div>`).join('') : '<div style="color:var(--dim)">No solar warnings.</div>';
+  document.getElementById('solar-warnings').innerHTML = warnings.length ? warnings.map(w => `<div>⚠ ${energyEscape(w.message || w.type)}${w.actualGridSize ? ` · grid ${w.actualGridSize.toFixed(2)} m` : ''}</div>`).join('') : '<div style="color:var(--dim)">No solar warnings.</div>';
   solarRefreshDisplay();
 }
 
@@ -31840,6 +32257,75 @@ function solarExportPNG() {
   image.src = window.envSim3D.exportPNG();
 }
 
+function localRunHistory(kind) {
+  if (kind==='energy') return {records:_energySessionResults,current:enCurrentSimulationRecord,show:enShowSimulationRecord,busy:_energyRunActive};
+  if (kind==='daylight') return {records:_daylightSessionResults,current:dlCurrentSessionRecord,show:dlShowSessionRecord,busy:_daylightRunActive};
+  if (kind==='solar') return {records:_solarSessionResults,current:solarCurrentSessionRecord,show:solarShowSessionRecord,busy:_solarRunActive};
+  throw Error('Unsupported simulation type');
+}
+function desktopRunStorage() {
+  return /Windows/i.test(navigator.userAgent) && window.__TAURI_INTERNALS__?.invoke;
+}
+if (desktopRunStorage()) document.getElementById('desktop-run-folder').style.display='';
+function rememberCompletedRun(kind,record) {
+  record.projectName=projectName;
+  record.geometry=zonesFingerprint(lastBTM);
+  record.savedAt=new Date().toISOString();
+  if (kind==='energy') record.siteAssumptions={...energySiteSettings()};
+  if (desktopRunStorage()) saveLocalRun(kind,record,true);
+}
+async function saveLocalRun(kind,record=localRunHistory(kind).current(),automatic=false) {
+  if (!record) {flashHint('Run a simulation first.','warning');return;}
+  try {
+    const {packRun}=await import('./src/local-run.mjs');
+    if (!automatic && kind==='daylight' && !document.getElementById('save-daylight-hourly').checked) {
+      record={...record,resultData:{...record.resultData,luxFull:new Float32Array(),hourlyOmitted:true},
+        display:{...record.display,mode:_dlIsPointInTimeMode(record.display?.mode)?'sda':record.display?.mode}};
+    }
+    const blob=packRun({kind,record});
+    const slug=text=>String(text).replace(/[^a-z0-9_-]/gi,'_').slice(0,40);
+    const stem=[slug(record.projectName || projectName),kind,slug(record.name)].join('-');
+    if (automatic) {
+      const name=stem+'-'+Date.now()+'-'+newWeatherKey().slice(0,8);
+      await desktopRunStorage()('save_simulation_run',await blob.arrayBuffer(),{headers:{'X-Run-Name':name}});
+      flashHint('Run saved to the local Simulation Results folder.');
+    } else {
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement('a');link.href=url;link.download=stem+'.envrun';link.click();
+      setTimeout(()=>URL.revokeObjectURL(url),60000);
+    }
+  } catch (error) {flashHint('Could not save run: '+String(error.message || error),'warning');}
+}
+async function loadLocalRun(input) {
+  const file=input.files[0];input.value='';if (!file) return;
+  try {
+    const {unpackRun}=await import('./src/local-run.mjs');
+    const {kind,record}=await unpackRun(file);
+    const history=localRunHistory(kind);
+    if (history.busy) throw Error('Wait for the active simulation to finish.');
+    if (!record || typeof record.name!=='string' ||
+      (kind==='energy' && (!record.result?.metrics?.streams || !Array.isArray(record.warningLines))) ||
+      (kind==='solar' && (record.result?.schemaVersion!=='solar-result-1' || !record.result.meta)) ||
+      (kind==='daylight' && (!Array.isArray(record.resultData?.sensors) || !Array.isArray(record.dots)))) throw Error('Incomplete simulation record');
+    if (kind!=='energy' && record.geometry && record.geometry!==zonesFingerprint(lastBTM)) {
+      throw Error('Open the matching project geometry first ('+record.projectName+').');
+    }
+    if (kind==='energy' && record.siteAssumptions) record.result.savedSiteAssumptions=normalizeEnergySiteSettings(record.siteAssumptions);
+    const previous=history.current();
+    record.number=history.records.length+1;
+    history.records.push(record);
+    try {
+      switchPhysicsTab(kind);
+      window.envRibbonUI?.activateTab(kind,{callEngine:false});
+      if (!history.show(history.records.length-1)) throw Error('Could not display this run.');
+    } catch (error) {
+      history.records.pop();
+      if(previous) history.show(history.records.indexOf(previous));
+      throw error;
+    }
+  } catch(error) {flashHint('Could not load run: '+String(error.message || error),'warning');}
+}
+
 function solarExportJSON() {
   if (!_solarLastResult) return;
   const payload = { ..._solarLastResult, projectName, display: { ...solarParams } };
@@ -31867,7 +32353,8 @@ function solarImportJSON(event) {
       document.getElementById('solar-status-line').textContent = `✓ Opened ${file.name}`;
       openSidePopup('solar-results-popup');
       switchPhysicsTab('solar');
-      solarSyncControls(); solarRenderResult(); solarRouteSelectedModeView();
+      solarStoreSessionResult(payload,`✓ Opened ${file.name}`,false);
+      solarShowSessionRecord(_solarSessionIndex);
     } catch (error) { flashHint(`⚠ ${error.message}`, 'warning'); }
   };
   reader.readAsText(file);
@@ -31883,7 +32370,7 @@ window.onSolarCellHover = function(cell, event = null) {
   }
   const value = solarValueForCell(cell);
   const unit = solarParams.mode === 'pv' ? 'kWh electricity/m²' : 'kWh/m²';
-  tooltip.innerHTML = `<strong>${cell.sourceId || cell.id}</strong><br>${cell.assembly} · ${cell.orientation}<br>${Number.isFinite(value) ? value.toFixed(1) : '—'} ${unit}<br>${cell.areaM2.toFixed(2)} m² cell`;
+  tooltip.innerHTML = `<strong>${energyEscape(cell.sourceId || cell.id)}</strong><br>${energyEscape(cell.assembly)} · ${energyEscape(cell.orientation)}<br>${Number.isFinite(value) ? value.toFixed(1) : '—'} ${unit}<br>${cell.areaM2.toFixed(2)} m² cell`;
   if (event) {
     const host = tooltip.offsetParent?.getBoundingClientRect?.() || { left: 0, top: 0 };
     tooltip.style.left = `${event.clientX - host.left + 14}px`;
@@ -32400,7 +32887,7 @@ function climateSyncNameMirrors() {
     } else if (name || path) {
       hdrBtn.classList.remove('loaded');
       hdrBtn.textContent = 'Reselect weather: ' + (name || path);
-      hdrBtn.title = 'Saved path metadata only; browsers cannot reopen local files from JSON.';
+      hdrBtn.title = 'Choose this project’s weather file on this device.';
     } else {
       hdrBtn.classList.remove('loaded');
       hdrBtn.textContent = 'Choose .epw / .wea file…';
@@ -32678,12 +33165,61 @@ function dlUpdateSensorPreview(opts = {}) {
   _dlSetViewerSensorDots(_dl2DSensorData, sp);
   dlDraw2D();
 }
+let weatherReadGeneration = 0;
+let weatherCacheDatabase;
+function newWeatherKey() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function weatherDatabase() {
+  if (!weatherCacheDatabase) weatherCacheDatabase = new Promise((resolve,reject) => {
+    const request = indexedDB.open('env-studio-project-weather',1);
+    request.onupgradeneeded = () => request.result.createObjectStore('files');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  }).catch(error => { weatherCacheDatabase=null; throw error; });
+  return weatherCacheDatabase;
+}
+async function cacheProjectWeather(key, record) {
+  const db = await weatherDatabase();
+  await new Promise((resolve,reject) => {
+    const tx = db.transaction('files','readwrite');
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(tx.error);
+    tx.objectStore('files').put(record,key);
+  });
+}
+async function restoreProjectWeather(saved={}) {
+  const generation=++weatherReadGeneration;
+  daylightParams.climateEPW=null;
+  daylightParams.weatherCacheKey=saved.weatherCacheKey || null;
+  daylightParams.climateFileName=saved.climateFileName || null;
+  daylightParams.climateFilePath=saved.climateFilePath || daylightParams.climateFileName;
+  windOnClimateDataChanged();
+  if (!saved.weatherCacheKey) return;
+  try {
+    const db=await weatherDatabase();
+    const record=await new Promise((resolve,reject)=>{
+      const req=db.transaction('files').objectStore('files').get(saved.weatherCacheKey);
+      req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);
+    });
+    if (generation!==weatherReadGeneration || !record) return;
+    daylightParams.climateEPW=record.bytes || record;
+    if (record.name) {daylightParams.climateFileName=record.name;daylightParams.climateFilePath=record.name;}
+    windOnClimateDataChanged();dlSyncDaylightControls();
+  } catch { if (generation===weatherReadGeneration) climateSyncNameMirrors(); }
+}
+
 function dlOnClimateFile(evt) {
   const file = evt.target.files[0]; if (!file) return;
   const pendingRun = _climatePendingRun;
   _climatePendingRun = null;
+  const generation=++weatherReadGeneration;
   const reader = new FileReader();
   reader.onload = e => {
+    if (generation!==weatherReadGeneration) return;
+    const key=daylightParams.weatherCacheKey || newWeatherKey();
+    daylightParams.weatherCacheKey=key;
+    cacheProjectWeather(key,{name:file.name,bytes:e.target.result}).catch(()=>flashHint("Weather loaded for this session. Browser storage is unavailable.","warning"));
     daylightParams.climateEPW      = e.target.result;
     daylightParams.climateFileName = file.name;
     daylightParams.climateFilePath = file.path || file.webkitRelativePath || file.name;
@@ -32909,6 +33445,22 @@ function onKeyDown(e) {
     return;
   }
   const key = e.key.toLowerCase();
+  const ifcModal = document.getElementById('ifc3d-modal');
+  if (!ifcModal.hidden) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeIFC3DModal();
+    }
+    if (e.key === 'Tab') {
+      const controls = [...ifcModal.querySelectorAll('button, input')].filter(control => !control.disabled);
+      const edge = e.shiftKey ? controls[0] : controls.at(-1);
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? controls.at(-1) : controls[0]).focus();
+      }
+    }
+    return;
+  }
   if (e.key === 'Escape' && document.getElementById('clear-all-confirm-modal')?.classList.contains('show')) {
     e.preventDefault();
     closeClearAllConfirmation();
@@ -33754,7 +34306,11 @@ function collectState() {
     levelIdx: daylightParams.levelIdx,
     zoneId: daylightParams.zoneId,
     climateFileName: daylightParams.climateFileName,
+    weatherCacheKey: daylightParams.weatherCacheKey ||= newWeatherKey(),
     climateFilePath: daylightParams.climateFilePath || daylightParams.climateFileName || null,
+    carbonAssemblies: cloneJSON(daylightParams.carbonAssemblies || {}),
+    carbonScope: window.getCarbonScope(),
+    carbonInventory: cloneJSON(daylightParams.carbonInventory ?? null),
     energyLibrary: cloneJSON(daylightParams.energyLibrary || {
       schema:'env-studio-construction-library', version:1, materials:[], assemblies:[],
     }),
@@ -33840,6 +34396,7 @@ function collectState() {
   };
 }
 function applyState(state) {
+  undoStack=[];redoStack=[];updateUndoRedoBtns();
   if (simRunning) toggleSim();
   solarClearResults();
   const savedView2D = state.view2D && Number.isFinite(+state.view2D.centerXM) && Number.isFinite(+state.view2D.centerYM)
@@ -33854,6 +34411,9 @@ function applyState(state) {
   // Hydrate the construction library before the block-model refresh below.
   // That refresh immediately recompiles zones and validates their assembly
   // references; on a cold load those references must already be resolvable.
+  daylightParams.carbonAssemblies = cloneJSON(state.daylightParams?.carbonAssemblies || {});
+  window.setCarbonScope(state.daylightParams?.carbonScope || 'building');
+  window.setCarbonInventory(state.daylightParams?.carbonInventory ?? null);
   const savedEnergyDefaults = state.daylightParams?.energyDefaults || {};
   daylightParams.energyLibrary = window.normalizeCustomConstructionLibrary
     ? window.normalizeCustomConstructionLibrary(state.daylightParams?.energyLibrary || {})
@@ -33921,10 +34481,8 @@ function applyState(state) {
     if (state.daylightParams.scope !== undefined) daylightParams.scope = state.daylightParams.scope;
     if (state.daylightParams.levelIdx !== undefined) daylightParams.levelIdx = state.daylightParams.levelIdx;
     if (state.daylightParams.zoneId !== undefined) daylightParams.zoneId = state.daylightParams.zoneId;
-    daylightParams.climateFileName = state.daylightParams.climateFileName || null;
-    daylightParams.climateFilePath = state.daylightParams.climateFilePath || state.daylightParams.climateFileName || null;
-    daylightParams.climateEPW = null;
   }
+  restoreProjectWeather(state.daylightParams);
   if (state.solarParams && typeof state.solarParams === 'object') {
     const allowed = [
       'scope', 'zoneId', 'gridSize', 'interiorGridSize', 'maxCells', 'includeShades',
@@ -34032,7 +34590,13 @@ function loadFromFile(e) {
 }
 function newProject() {
   if(walls.length>0 && !confirm('Start a new project? Unsaved changes will be lost.')) return;
+  undoStack=[];redoStack=[];updateUndoRedoBtns();
+  restoreProjectWeather();dlSyncDaylightControls();
+  for (const level of levels) {delete level.equipmentInput;delete level.lightingInput;delete level.occupancyInput;}
   blockModel = new BlockModel(); // B9 fix: blockModel is authoritative; resetting only the
+  daylightParams.carbonAssemblies = {};
+  window.setCarbonScope('building');
+  window.setCarbonInventory(null);
   daylightParams.energyLibrary = { schema:'env-studio-construction-library', version:1, materials:[], assemblies:[] };
   daylightParams.energyAssemblyColors = {};
   daylightParams.energyDefaults.constructions = {};
@@ -34195,6 +34759,7 @@ function setActiveLevel(i) {
     if (!buildObstacles()) stopWindSimulation();
     else resetWindIndoorVelocityResults();
   }
+  updateWindZonesList();
   renderLevelPanel();
   drawAll2D();
   // Keep the level indicator in sync.
@@ -39464,7 +40029,13 @@ import {
   btmToEpjson, parseEpwLocation, stringifyEpjson, sanitize,
   constructionKeyForSurface, resolveEffectiveWindowSpec,
 } from './src/btm-to-epjson.mjs?v=skylight-scope-20261121';
-window.btmToEpjson = btmToEpjson;
+import { equipmentPresets, equipmentWatts } from './src/equipment-loads.mjs';
+window.equipmentPresets = equipmentPresets;
+window.equipmentWatts = equipmentWatts;
+window.btmToEpjson = (btm, options) => btmToEpjson(btm, {
+  levelLighting:levels.map(level => level.lightingInput), levelOccupancy:levels.map(level => level.occupancyInput),
+  levelEquipment:levels.map(level => level.equipmentInput), ...options,
+});
 window.parseEpwLocation = parseEpwLocation;
 window.stringifyEpjson = stringifyEpjson;
 window.sanitize = sanitize;

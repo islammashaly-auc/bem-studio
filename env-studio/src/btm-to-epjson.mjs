@@ -1,3 +1,5 @@
+import { installHvacSystem } from './hvac-systems.mjs';
+import { equipmentDensities } from './equipment-loads.mjs';
 import {
   DEFAULT_ENERGY_PROPS,
   FILM_RESISTANCES,
@@ -84,8 +86,19 @@ export function parseEpwLocation(epwText) {
   if (parts[0] !== 'LOCATION' || parts.length < 10) {
     throw new Error('EPW LOCATION header is missing or malformed');
   }
+  let cold=Infinity,hot=-Infinity;
+  const sizingDays={};
+  for (const row of text.split(/\r?\n/).slice(8)) {
+    const fields=row.split(',',7);
+    const temp=Number(fields[6]);
+    if (fields.length<7 || !Number.isFinite(temp) || Math.abs(temp)>80) continue;
+    const date=[Number(fields[1]),Number(fields[2])];
+    if (temp<cold) {cold=temp;sizingDays.WinterDesignDay=date;}
+    if (temp>hot) {hot=temp;sizingDays.SummerDesignDay=date;}
+  }
   return {
     name: [parts[1], parts[3], parts[4]].filter(Boolean).join(' '),
+    ...(Number.isFinite(cold)?{sizingDays}:{}),
     latitude: Number(parts[6]),
     longitude: Number(parts[7]),
     timeZone: Number(parts[8]),
@@ -277,6 +290,7 @@ export function resolveEffectiveWindowSpec(source = {}, inheritedSpec = {}, cons
   const effective = { ...source, ...inheritedSpec, ...localAssemblySpec };
   if (localOverrides.uValue && Number.isFinite(source.uValue)) effective.uValue = source.uValue;
   if (localOverrides.shgc && Number.isFinite(source.shgc)) effective.shgc = source.shgc;
+  if (localOverrides.uValue || localOverrides.shgc || (source.energyAssemblyId && !localAssemblySpec.clearGlassThickness)) delete effective.clearGlassThickness;
   return effective;
 }
 
@@ -296,7 +310,7 @@ function boundaryFields(surf) {
 }
 
 function glazingKey(win, glazingVT) {
-  return [win.uValue ?? 2.0, win.shgc ?? 0.40, win.vt ?? glazingVT].map(v => snap9(v)).join('|');
+  return [win.uValue ?? 2.0, win.shgc ?? 0.40, win.vt ?? glazingVT, win.clearGlassThickness || 0].map(v => snap9(v)).join('|');
 }
 
 const OPAQUE_CONSTRUCTION_DEFINITIONS = Object.freeze({
@@ -1503,7 +1517,17 @@ export function btmToEpjson(btm, opts = {}) {
     const { win } = glazingTriples.get(key);
     const matName = `WindowMaterial_Simple_${i + 1}`;
     const conName = `Construction_Window_${i + 1}`;
-    epjson['WindowMaterial:SimpleGlazingSystem'][matName] = {
+    if (win.clearGlassThickness) {
+      (epjson['WindowMaterial:Glazing'] ||= {})[matName] = {
+        optical_data_type:'SpectralAverage', thickness:win.clearGlassThickness,
+        solar_transmittance_at_normal_incidence:0.83,
+        front_side_solar_reflectance_at_normal_incidence:0.075, back_side_solar_reflectance_at_normal_incidence:0.075,
+        visible_transmittance_at_normal_incidence:win.vt,
+        front_side_visible_reflectance_at_normal_incidence:0.08, back_side_visible_reflectance_at_normal_incidence:0.08,
+        infrared_transmittance_at_normal_incidence:0, front_side_infrared_hemispherical_emissivity:0.84,
+        back_side_infrared_hemispherical_emissivity:0.84, conductivity:1,
+      };
+    } else epjson['WindowMaterial:SimpleGlazingSystem'][matName] = {
       u_factor: win.uValue ?? 2.0,
       solar_heat_gain_coefficient: win.shgc ?? 0.40,
       visible_transmittance: win.vt ?? glazingVT,
@@ -1640,7 +1664,7 @@ export function btmToEpjson(btm, opts = {}) {
     const props = mergeEnergyProps(z.energyProps, energyProps['*'] || {});
     const zoneOverride = energyProps[z.id] || energyProps[name] || {};
     Object.assign(props, zoneOverride);
-    if (props.hvacType !== 'ideal') throw new Error(`Unsupported hvacType "${props.hvacType}" for ${z.id}; supported: ideal`);
+    if (!['ideal','vav','fcu','split'].includes(props.hvacType)) throw new Error(`Unsupported hvacType "${props.hvacType}" for ${z.id}; supported: ideal, vav, fcu, split`);
     for (const [field, value] of Object.entries(DEFAULT_ENERGY_PROPS)) {
       if (z.energyProps?.[field] === undefined && zoneOverride[field] === undefined && energyProps['*']?.[field] === undefined) {
         addDefault(defaulted, { zoneId: z.id }, field, value);
@@ -2053,6 +2077,12 @@ export function btmToEpjson(btm, opts = {}) {
     epjson['Shading:Building:Detailed'][name] = obj;
   });
 
+  const hvacSystem=energyProps['*']?.hvacType || 'ideal';
+  if (hvacSystem!=='ideal') {
+    const days=location.sizingDays || {WinterDesignDay:[1,21],SummerDesignDay:[7,21]};
+    installHvacSystem(epjson,hvacSystem,days,compactSchedule('Fraction',energyScheduleCompactFields(globalSchedules.hvac,'hvac')));
+  }
+
   const outputNames = [
     'Zone Ideal Loads Supply Air Total Heating Energy',
     'Zone Ideal Loads Supply Air Total Cooling Energy',
@@ -2103,6 +2133,30 @@ export function btmToEpjson(btm, opts = {}) {
       reporting_frequency: 'Hourly',
     };
   });
+
+  for (const [category, group, suffix, levelInputs] of [
+    ['equipment','ElectricEquipment','Equipment',opts.levelEquipment],
+    ['lighting','Lights','Lights',opts.levelLighting],
+    ['occupancy','People','People',opts.levelOccupancy],
+  ]) {
+    const densities = equipmentDensities(zones, conditionedFloorAreaByZone, energyProps['*'] || {}, levelInputs || {},category);
+    for (const [id, bySchedule] of Object.entries(densities)) {
+      const name = sanitize(id) + '_' + suffix;
+      // Reference-service exports supply explicit zone densities.
+      const reference=energyProps[id] || energyProps[sanitize(id)] || {};
+      const fieldKey=category==='occupancy'?'occupancyDensity':category+'PowerDensity';
+      if (Object.hasOwn(reference,fieldKey)) continue;
+      const inherited = epjson[group][name];
+      const field = category==='occupancy'?'people_per_floor_area':'watts_per_floor_area';
+      inherited[field] = bySchedule.inherited;
+      for (const [preset, density] of Object.entries(bySchedule)) {
+        if (preset === 'inherited') continue;
+        const schedule = suffix+'_Profile_' + preset;
+        epjson['Schedule:Compact'][schedule] ??= compactSchedule('Fraction', energyScheduleCompactFields({preset}, category));
+        epjson[group][name+'_'+preset] = {...inherited, schedule_name:schedule, [field]:density};
+      }
+    }
+  }
 
   for (const [type, entries] of Object.entries(epjson)) {
     if (entries && typeof entries === 'object' && !Array.isArray(entries) && Object.keys(entries).length === 0) {

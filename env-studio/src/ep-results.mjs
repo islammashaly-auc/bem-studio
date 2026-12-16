@@ -467,8 +467,15 @@ export function energyBalanceMonthlyContribution(component, month) {
  * Missing variables are omitted instead of being invented as zero series;
  * genuine reported zero-valued series are preserved.
  */
-export function buildMonthlyEnergyBalance(esoData, surfaceManifest = []) {
-  const reported = new Map(ENERGY_BALANCE_COMPONENTS
+export function buildMonthlyEnergyBalance(esoData, surfaceManifest = [], modeledHvac = false) {
+  const definitions=ENERGY_BALANCE_COMPONENTS.map(component=>{
+    if (modeledHvac && ['heatingInput','coolingRemoval'].includes(component.key)) {
+      const mode=component.key==='heatingInput'?'Heating':'Cooling';
+      return {...component,variables:['Zone Air System Sensible '+mode+' Energy']};
+    }
+    return component;
+  });
+  const reported = new Map(definitions
     .map(definition => buildReportedBalanceComponent(esoData, definition))
     .filter(Boolean)
     .map(component => [component.key, component]));

@@ -130,11 +130,28 @@ function byZoneKwh(sums, floorAreaByZone, zoneNamesByKey = {}) {
 // annualSums/monthlySums/hourlyPeaks primitives (ep-results.mjs) rather than
 // via euiBreakdown, which composes the same primitives but has never been
 // exercised by any gate -- see the E4 plan's §1.4 builder note.
-function buildMetrics(esoText, floorAreaM2, floorAreaByZone, zoneNamesByKey = {}, surfaceManifest = []) {
+function hvacElectricityMeters(text,area) {
+  const ids=new Map();
+  const totals={};
+  for (const line of text.split(/\r?\n/)) {
+    const header=line.match(/^(\d+),11,(Heating|Cooling|Fans|Pumps|HeatRejection):Electricity \[J\] !RunPeriod/i);
+    if (header) {ids.set(header[1],header[2].toLowerCase());continue;}
+    const [id,value]=line.split(',',2);
+    if (ids.has(id) && Number.isFinite(Number(value))) {
+      const endUse=ids.get(id);
+      totals[endUse]=(totals[endUse] || 0)+toKwh(Number(value));
+    }
+  }
+  const stream=kWh=>({kWh,kWhPerM2:area>0?kWh/area:null});
+  return {heatingElectric:stream(totals.heating || 0),coolingElectric:stream(totals.cooling || 0),
+    fans:stream((totals.fans || 0)+(totals.heatrejection || 0)),pumps:stream(totals.pumps || 0)};
+}
+
+function buildMetrics(esoText, floorAreaM2, floorAreaByZone, zoneNamesByKey = {}, surfaceManifest = [], meterText = null) {
   const esoData = parseEso(esoText);
   const streamVars = {
-    heating:   'Zone Ideal Loads Supply Air Total Heating Energy',
-    cooling:   'Zone Ideal Loads Supply Air Total Cooling Energy',
+    heating: meterText ? 'Zone Air System Sensible Heating Energy' : 'Zone Ideal Loads Supply Air Total Heating Energy',
+    cooling: meterText ? 'Zone Air System Sensible Cooling Energy' : 'Zone Ideal Loads Supply Air Total Cooling Energy',
     lights:    'Zone Lights Electricity Energy',
     equipment: 'Zone Electric Equipment Electricity Energy',
   };
@@ -165,6 +182,7 @@ function buildMetrics(esoText, floorAreaM2, floorAreaByZone, zoneNamesByKey = {}
     };
   }
 
+  if (meterText) Object.assign(streams,hvacElectricityMeters(meterText,floorAreaM2));
   const peakOf = peaks => Object.values(peaks).reduce(
     (best, p) => (p.value > best.value ? p : best), { value: 0, timestamp: null });
   const heatPeak = peakOf(hourlyPeaks(esoData, streamVars.heating));
@@ -186,7 +204,7 @@ function buildMetrics(esoText, floorAreaM2, floorAreaByZone, zoneNamesByKey = {}
       heating: sumMonthly(streamVars.heating),
       cooling: sumMonthly(streamVars.cooling),
     },
-    balance: buildMonthlyEnergyBalance(esoData, surfaceManifest),
+    balance: buildMonthlyEnergyBalance(esoData, surfaceManifest, Boolean(meterText)),
     solar: buildAnnualSurfaceSolar(esoData, surfaceManifest),
     comfort: buildFangerComfort(esoData, floorAreaByZone, zoneNamesByKey),
   };
@@ -259,6 +277,7 @@ self.onmessage = async (e) => {
       msg.floorAreaByZone || {},
       msg.zoneNamesByKey || {},
       msg.surfaceManifest || [],
+      JSON.parse(msg.epjsonText)['Output:Meter'] ? Module.FS.readFile('/out/eplusout.mtr',{encoding:'utf8'}) : null,
     );
 
     post({ type: 'result', ok: true, end, metrics, monthly: metrics.monthly, errText, seconds });

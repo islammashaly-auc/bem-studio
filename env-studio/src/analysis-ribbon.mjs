@@ -1,4 +1,6 @@
+import {carbonAssemblyForm} from './carbon-assemblies.mjs';
 import {renderComplianceGroup,syncCompliance} from './compliance-ribbon.mjs';
+import {renderCarbonScope, editCarbonInventory, runCarbon} from './embodied-carbon.mjs';
 import {resultsDrawer} from './results-drawer.mjs';
 import {bindDrawerHandle} from './drawer-handle.mjs';
 // Move the live settings nodes into transient editors. Their IDs, listeners,
@@ -43,11 +45,17 @@ function syncViewButtons() {
   }
 }
 function toggleSettings(anchor) {
+  if(lastPhysics==='carbon'){editCarbonInventory(anchor);return;}
   if(viewSettings){close();return;}
   open('Settings panel',[`${lastPhysics}-panels`],anchor,true);
   viewSettings=true;syncViewButtons();
 }
 function toggleResults() {
+  if (lastPhysics !== 'energy' && document.body.dataset.ribbonTab === 'view') {
+    window.envRibbonUI.activateTab(lastPhysics);
+    resultsDrawer.setExpanded(true);
+    return;
+  }
   resultsDrawer.toggle();
 }
 function close() {
@@ -107,6 +115,17 @@ function open(title, ids, anchor, dock = false, tintType = null) {
   panel.style.left = dock ? 'auto' : `${Math.min(box.left, innerWidth - 390)}px`;
   updateScopeFooter();window.ribbonSetAssemblyTint?.(tintType);
 }
+window.showEnergyCommandEditor = (title, node, anchor) => {
+  const rect = anchor.getBoundingClientRect();
+  open(title, [], {getBoundingClientRect:()=>rect});
+  content.append(node);
+  scopeFooter.hidden = true;
+  panel.style.left = Math.max(4, Math.min(rect.left, innerWidth-panel.offsetWidth-4))+'px';
+  const top = Math.max(4, Math.min(rect.bottom+5, innerHeight-360));
+  panel.style.top = top+'px';
+  node.style.setProperty('--equipment-room', Math.max(100,innerHeight-top-90)+'px');
+  return close;
+};
 document.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
 document.addEventListener('pointerdown', event => {
   if (!panel.hidden && !panel.classList.contains('docked') && !panel.contains(event.target) && !event.target.closest('.ribbon-command')) close();
@@ -254,6 +273,11 @@ const drawerConstructionTypes = [
   ['skylight','Skylight','lucide-grid-2x2'],
   ['door','Door','lucide-door-open'],
 ];
+function constructionGroupTypes(name){
+  if(name==='Doors')return drawerConstructionTypes.slice(-1);
+  if(name==='Glazing')return drawerConstructionTypes.slice(-3,-1);
+  return constructionTypes;
+}
 let constructionPinned = true;
 
 function positionConstructionDrawer(anchor) {
@@ -543,6 +567,21 @@ const maps = {
   },
 };
 function renderGroup(group, tab, subtab, name) {
+  if(tab==='carbon'){
+    if(name==='Scope'){renderCarbonScope(group);return;}
+    if(name!=='Inventory'){
+      for(const [type,label,symbol] of constructionGroupTypes(name)){
+        button(group,label,symbol,anchor=>{
+          beginConstructionEditor(label,{mode:'carbon',type,anchor});
+          content.append(carbonAssemblyForm(type,runCarbon,close));
+        });
+      }
+      return;
+    }
+    button(group,'Materials','lucide-sheet',editCarbonInventory);
+    button(group,'Results','ribbon-bars',toggleResults);
+    return;
+  }
   if(tab==='energy' && subtab==='compliance'){renderComplianceGroup(group,name,{button,selectField});return;}
   const lastGroup = {energy:'Exchange',daylight:'Display',solar:'Display scale',wind:'Display',view:'Panels'};
   const energyLast={constructions:'Exchange',activity:'Schedules',hvac:'Plant',schedules:'Library'};
@@ -608,9 +647,7 @@ function renderGroup(group, tab, subtab, name) {
   }
   if (subtab === 'constructions') {
     if (name === 'Opaque assemblies' || name === 'Glazing' || name === 'Doors') {
-      const types = name === 'Doors' ? drawerConstructionTypes.slice(-1) :
-        name === 'Glazing' ? drawerConstructionTypes.slice(-3,-1) : constructionTypes;
-      types.forEach(([type,label,symbol])=>constructionCommand(group,type,label,symbol));
+      constructionGroupTypes(name).forEach(([type,label,symbol])=>constructionCommand(group,type,label,symbol));
     } else if (name === 'Exchange') {
       button(group,'Export library','lucide-sheet',()=>window.enExportConstructionLibrary());
       button(group,'Load library','lucide-layers-2',()=>document.getElementById('en-library-file').click());
@@ -625,9 +662,9 @@ function renderGroup(group, tab, subtab, name) {
   } else {
     const ids = scope === 'zone' ? {gains:'zp-zone-energyprops',setpoints:'zp-zone-hvac-setpoints',air:'zp-zone-hvac-airflow',schedules:'zp-zone-schedules'} : {gains:'en-defaults-energyprops',setpoints:'en-defaults-hvac-setpoints',air:'en-defaults-hvac-airflow',schedules:'en-defaults-schedules'};
     if (name === 'Gains') {
-      energyField(group,'People','ribbon-people','occupancyDensity');
-      energyField(group,'Lighting','lucide-lightbulb','lightingPowerDensity');
-      energyField(group,'Equipment','lucide-box','equipmentPowerDensity');
+      button(group,'People','ribbon-people',anchor=>window.enOpenGain('occupancy',null,anchor));
+      button(group,'Lighting','lucide-lightbulb',anchor=>window.enOpenGain('lighting',null,anchor));
+      button(group,'Equipment','lucide-box',anchor=>window.enOpenEquipment(null,anchor));
     }
     if (name === 'Air' || name === 'Airflow') {
       energyField(group,'Outdoor air','ribbon-tab-wind','outdoorAirRate');
@@ -638,20 +675,34 @@ function renderGroup(group, tab, subtab, name) {
       energyField(group,'Cooling','lucide-thermometer-snowflake','setpointCooling');
     }
     if (name === 'Plant') editor(group,'Site electricity','lucide-lightbulb',['en-site-energy-settings','en-fan-pump-settings']);
-    if (name === 'System') { button(group,'Ideal loads','lucide-thermometer-snowflake',()=>{}); ['VAV','FCU','Split'].forEach(label=>button(group,`${label} · soon`,'ribbon-tab-wind',()=>{},true)); }
+    if (name === 'System') {
+      for (const [type,label,icon,title] of [
+        ['ideal','Ideal loads','lucide-thermometer-snowflake','Ideal zone heating and cooling loads'],
+        ['vav','VAV','hvac-vav','Central variable-air-volume system with hot-water reheat'],
+        ['fcu','FCU','hvac-fcu','Four-pipe fan coils with a shared chiller and boiler'],
+        ['split','Split','hvac-split','An air-source heat pump for each zone'],
+      ]) {
+        const command=button(group,label,icon,()=>{close();window.enSelectHvacSystem(type);});
+        command.title=title+' · Building';
+        const selected=window.enSelectedHvacSystem()===type;
+        command.classList.toggle('active',selected);
+        command.setAttribute('aria-pressed',String(selected));
+      }
+    }
     if (name === 'Schedules') editor(group,'Schedules','lucide-sheet',[ids.schedules]);
     if (name === 'Schedule') scheduleControls(group);
     if (name === 'Hourly profile') scheduleProfile(group);
   }
 }
+window.runCarbon = runCarbon;
 window.envAnalysisRibbon = {
   renderGroup, subtabChanged:close, syncCompliance,
   tabChanged(tab) {
     close();
-    if (['energy','daylight','solar','wind'].includes(tab)) {
+    if (['energy','daylight','solar','wind','carbon'].includes(tab)) {
       lastPhysics = tab;
-      resultsDrawer.setPhysics(tab);
     }
+    resultsDrawer.setPhysics(tab);
     syncCompliance();
   },
 };

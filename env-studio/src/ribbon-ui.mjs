@@ -1,5 +1,5 @@
-const TABS = new Set(['model', 'energy', 'daylight', 'solar', 'wind', 'view', 'selection']);
-const PHYSICS_TABS = new Set(['energy', 'daylight', 'solar', 'wind']);
+const TABS = new Set(['model', 'energy', 'daylight', 'solar', 'wind', 'carbon', 'view', 'selection']);
+const PHYSICS_TABS = new Set(['energy', 'daylight', 'solar', 'wind', 'carbon']);
 
 const GROUPS = {
   model: ['Select', 'Walls', 'Openings', 'Roof and slab', 'Shading and objects', 'Site', 'Modify'],
@@ -12,6 +12,7 @@ const GROUPS = {
   },
   daylight: ['Sensor grid', 'Surface reflectance', 'Glass and ground', 'Climate', 'Display'],
   solar: ['Result period', 'Spatial grid', 'Scene', 'PV potential', 'Display scale'],
+  carbon: ['Scope', 'Opaque assemblies', 'Glazing', 'Doors', 'Inventory'],
   wind: ['Source', 'Direction', 'Flow', 'Analysis tools', 'Display'],
   view: ['View', 'Camera', 'Show on the plan', 'Panels'],
   selection: ['Selected', 'Assembly', 'Edit', 'Show'],

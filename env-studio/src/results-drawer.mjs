@@ -8,7 +8,7 @@ const panels = new Map([...dock.querySelectorAll('[data-physics-result]')]
   .map(panel => [panel.dataset.physicsResult, panel]));
 const collapsed = new Set();
 const sizes = new Map();
-const sideModes = new Set(['daylight', 'solar', 'wind']);
+const sideModes = new Set(['daylight', 'solar', 'wind', 'carbon']);
 let physics = 'energy';
 let expanded = false;
 let manuallyShown = false;
@@ -16,7 +16,8 @@ let manuallyShown = false;
 function update() {
   const hasResults = panels.get(physics)?.classList.contains('show');
   const engine = physics[0].toUpperCase() + physics.slice(1);
-  drawer.hidden = !hasResults && !manuallyShown;
+  const outsideSideTab = sideModes.has(physics) && document.body.dataset.ribbonTab !== physics;
+  drawer.hidden = outsideSideTab || (!hasResults && !manuallyShown);
   drawer.dataset.physics = physics;
   drawer.dataset.edge = sideModes.has(physics) ? 'right' : 'bottom';
   drawer.dataset.expanded = String(expanded);
@@ -35,7 +36,7 @@ function update() {
 export const resultsDrawer = {
   get expanded() { return expanded && !drawer.hidden; },
   setPhysics(next) {
-    if (!panels.has(next) || physics === next) return;
+    if (!panels.has(next) || physics === next) { update(); return; }
     physics = next;
     manuallyShown = false;
     expanded = panels.get(physics).classList.contains('show') && !collapsed.has(physics);
