@@ -4,7 +4,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BEM Studio — Sign In</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   :root {
@@ -86,6 +85,7 @@
   .signup-link a{color:var(--accent);text-decoration:none;font-weight:600;}
   .signup-link a:hover{text-decoration:underline;}
 </style>
+<link rel="stylesheet" href="account.css">
 </head>
 <body>
 <div class="glow"></div>
@@ -98,10 +98,10 @@
       BEM Studio
     </a>
     <div class="card-title">Sign in</div>
-    <div class="card-sub">Welcome back — access the CFD simulator.</div>
+    <div class="card-sub">Open your BEM Studio tools and cloud projects.</div>
   </div>
   <div class="card-body">
-    <div class="banner" id="banner"></div>
+    <div class="banner" id="banner" role="status"></div>
 
     <div class="field">
       <label class="field-label" for="email">Email address</label>
@@ -111,7 +111,7 @@
     <div class="field">
       <div class="field-row">
         <label class="field-label" for="password" style="margin-bottom:0">Password</label>
-        <a href="reset.html" class="forgot-link">Forgot password?</a>
+        <button type="button" class="forgot-link" onclick="requestReset()">Forgot password?</button>
       </div>
       <input class="field-input" type="password" id="password" placeholder="Your password" autocomplete="current-password">
     </div>
@@ -138,10 +138,40 @@ function showBanner(msg, type) {
   b.textContent = msg; b.className = 'banner ' + type;
 }
 
+let recovering = false;
+async function requestReset() {
+  const email = document.getElementById('email');
+  if (!email.value.trim() || !email.reportValidity()) {
+    showBanner('Enter your email address first.', 'error');
+    email.focus();
+    return;
+  }
+  const button = document.querySelector('.forgot-link');
+  button.disabled = true;
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), {
+      redirectTo: location.origin + '/login.html'
+    });
+    if (error) throw error;
+    showBanner('Check your inbox for a reset link if you have an account.', 'success');
+  } catch {
+    showBanner('Could not request a reset. Please try again later.', 'error');
+  } finally { button.disabled = false; }
+}
+
 // Email-confirmation landing: supabase-js reads the session from the URL
 // (detectSessionInUrl) and stores it for this origin; if one exists, continue to the app.
 sb.auth.onAuthStateChange((event, session) => {
-  if (session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
+  if (session && event === 'PASSWORD_RECOVERY') {
+    recovering = true;
+    document.querySelector('.card-title').textContent = 'Choose a new password';
+    document.querySelector('.card-sub').textContent = 'Use at least eight characters.';
+    document.querySelector('.forgot-link').hidden = true;
+    document.getElementById('email').closest('.field').hidden = true;
+    document.getElementById('password').autocomplete = 'new-password';
+    document.getElementById('loginBtn').textContent = 'Save password';
+  }
+  if (!recovering && session && (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') &&
       /access_token|type=signup|code=/.test(location.hash + location.search)) {
     window.location.replace(destination);
   }
@@ -150,6 +180,17 @@ sb.auth.onAuthStateChange((event, session) => {
 async function doLogin() {
   const email    = document.getElementById('email').value.trim();
   const password = document.getElementById('password').value;
+  if (document.getElementById('loginBtn').disabled) return;
+  if (recovering) {
+    if (password.length < 8) return showBanner('Use at least eight characters.', 'error');
+    const button = document.getElementById('loginBtn');
+    button.disabled = true;
+    const { error } = await sb.auth.updateUser({ password });
+    button.disabled = false;
+    if (error) return showBanner(error.message, 'error');
+    location.replace(destination);
+    return;
+  }
   if (!email || !password) { showBanner('Please fill in all fields.', 'error'); return; }
 
   const btn = document.getElementById('loginBtn');

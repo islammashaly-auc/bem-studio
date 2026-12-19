@@ -2059,6 +2059,9 @@
   .w-lens-label.solar { --mode-color:#ffd34e; left:-12%; bottom:6%; }
   .w-lens-label.wind { --mode-color:#4a9ef0; right:-12%; bottom:6%; }
   .w-lens-label-icon { width:13px; height:13px; flex:0 0 13px; overflow:visible; }
+  .w-lens-arc.carbon.is-active,.w-lens-wire.carbon { stroke:#3de8b0; color:#3de8b0; }
+  .w-lens-label.carbon { --mode-color:#3de8b0; left:calc(50% - 45px); width:90px; justify-content:center; top:98%; }
+  .w-visual { margin-bottom:24px; }
   .w-lens-status {
     position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
   }
@@ -4867,10 +4870,12 @@
             <circle cx="220" cy="220" r="139" stroke-width="12" stroke-dasharray="38 18 8 26" opacity=".11"/>
             <circle cx="220" cy="220" r="126" stroke-width="2" stroke-dasharray="58 12 18 24" opacity=".34"/>
           </g>
-          <path class="w-lens-arc energy is-active" data-lens-arc="energy" d="M208.84 60.39A160 160 0 0 0 60.39 208.84"/>
-          <path class="w-lens-arc daylight" data-lens-arc="daylight" d="M231.16 60.39A160 160 0 0 1 379.61 208.84"/>
-          <path class="w-lens-arc wind" data-lens-arc="wind" d="M379.61 231.16A160 160 0 0 1 231.16 379.61"/>
-          <path class="w-lens-arc solar" data-lens-arc="solar" d="M208.84 379.61A160 160 0 0 1 60.39 231.16"/>
+          <path class="w-lens-arc energy is-active" data-lens-arc="energy" d="M71.65 160.06 A160 160 0 0 1 208.84 60.39"/>
+          <path class="w-lens-arc daylight" data-lens-arc="daylight" d="M231.16 60.39 A160 160 0 0 1 368.35 160.06"/>
+          <path class="w-lens-arc wind" data-lens-arc="wind" d="M375.25 181.29 A160 160 0 0 1 322.85 342.57"/>
+          <path class="w-lens-arc carbon" data-lens-arc="carbon" d="M304.79 355.69 A160 160 0 0 1 135.21 355.69"/>
+          <path class="w-lens-arc solar" data-lens-arc="solar" d="M117.15 342.57 A160 160 0 0 1 64.75 181.29"/>
+          <path class="w-lens-wire carbon" data-lens-wire="carbon" pathLength="1"/>
           <path class="w-lens-wire energy is-active" data-lens-wire="energy" pathLength="1"/>
           <path class="w-lens-wire daylight" data-lens-wire="daylight" pathLength="1"/>
           <path class="w-lens-wire wind" data-lens-wire="wind" pathLength="1"/>
@@ -4895,6 +4900,7 @@
           <svg class="w-lens-label-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 8h10.5a2.5 2.5 0 1 0-2.45-3M3 12h15.5a2.5 2.5 0 1 1-2.45 3M3 16h7"/></svg>
           <span>Wind</span>
         </button>
+        <button type="button" aria-pressed="false" class="w-lens-label carbon" data-lens-select="carbon"><svg class="w-lens-label-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>Carbon</button>
         <div class="w-lens-status" aria-hidden="true">Active lens <strong id="w-lens-status-value">Energy</strong></div>
       </div>
     </section>
@@ -4903,7 +4909,7 @@
       <h1 class="wtitle" id="welcome-title" aria-label="ENV Studio">
         <span class="w-brand-segment" aria-hidden="true">ENV</span><span class="w-brand-segment w-brand-dot" aria-hidden="true">·</span><span class="w-brand-segment" aria-hidden="true">STUDIO</span>
       </h1>
-      <p class="wsub w-form-step" id="welcome-description">Shape the building once. Explore daylight, energy, solar and wind from the same environmental model.</p>
+      <p class="wsub w-form-step" id="welcome-description">Shape the building once. Explore daylight, energy, solar, airflow and embodied carbon from the same environmental model.</p>
       <label class="wlabel w-form-step" for="wname-inp">Project Name</label>
       <input class="winp w-form-step" id="wname-inp" placeholder="e.g. Office Floor Plan" autocomplete="off">
       <button class="wbtn w-form-step" onclick="startProject()">Start Project →</button>
@@ -4926,7 +4932,7 @@
   </header>
   <div class="wrecent-list" id="file-cloud-projects">Loading projects…</div>
 </dialog>
-<script type="module" src="./src/welcome-animation.mjs?v=20260814-lens12"></script>
+<script type="module" src="./src/welcome-animation.mjs?v=20261219-lens5"></script>
 
 <script>
 // ══════════════════════════════════════════════════════════════

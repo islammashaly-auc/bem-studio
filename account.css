@@ -1,0 +1,22 @@
+@font-face{font-family:Outfit;src:url(fonts/outfit-latin-wght-normal.woff2);font-weight:100 900;font-display:swap}
+:root{--dim:#a5b5cb;--dimmer:#8594a8;color-scheme:dark}
+body,body a,body button,body input,body .card *,body .tool span,body #app-bar *{font-family:Outfit,Arial,sans-serif}
+body:has(.card){overflow:auto;padding:68px 18px 38px}
+body .back-link{position:absolute;font-size:15px;letter-spacing:0;text-transform:none;font-weight:500}
+body .card{border-radius:18px;max-width:456px}
+body .card-header,body .card-body{padding:clamp(20px,5vw,32px)}
+.card .card-logo{font-size:18px;text-transform:none;letter-spacing:0}
+.card .card-title{font-weight:600;font-size:31px;letter-spacing:-.025em}
+.card .field-label,.card .card-sub,.card .signup-link,.card .login-link,.card .success-desc,.card .forgot-link{font-size:15px;letter-spacing:0;text-transform:none}
+.card .field-label{font-weight:500;color:#e8f0ff}
+.card .forgot-link{font-size:14px;color:#3de8b0;background:none;border:0;cursor:pointer}
+.card .field-hint,.card .terms-note,.card .divider,.card .success-email-highlight{font-size:13px;letter-spacing:0;line-height:1.45}
+.card .field-input,.card .submit-btn{font-size:16px;border-radius:10px;letter-spacing:0;text-transform:none}
+.card .field-input{padding:13px}
+.card .submit-btn{font-weight:600}
+.card .success-card a{font:500 16px Outfit,sans-serif!important;letter-spacing:0!important;text-transform:none!important}
+header img{height:50px}
+body .tool span,header button{font-size:16px}
+.tool p{font-size:18px}
+.tool-icons{flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){body .card{animation:none}}

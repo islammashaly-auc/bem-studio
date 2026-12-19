@@ -8437,19 +8437,23 @@ async function renderCloudProjects() {
 
   if (!projects.length) { section.style.display = 'none'; return; }
   section.style.display = 'block';
-  listEl.innerHTML = projects.map(p => {
-    const safe = p.name.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+  listEl.replaceChildren(...projects.map(p => {
     const date = new Date(p.updated_at).toLocaleDateString('en-AU',
       { day:'2-digit', month:'short', year:'numeric' });
-    return `<div class="wrecent-item" onclick="openCloudProject('${safe}','${p.id}')" title="Open from cloud">
-      <div class="wri-left">
-        <div class="wri-name">${p.name}</div>
-        <div class="wri-meta">☁ Cloud · ${date}</div>
-      </div>
-      <button class="wri-del" title="Delete from cloud"
-        onclick="event.stopPropagation();deleteCloudProject('${safe}','${p.id}')">✕</button>
-    </div>`;
-  }).join('');
+    const item = document.createElement('div');
+    item.className = 'wrecent-item';
+    item.title = 'Open from cloud';
+    item.innerHTML = '<div class="wri-left"><div class="wri-name"></div><div class="wri-meta"></div></div>' +
+      '<button class="wri-del" title="Delete from cloud">✕</button>';
+    item.querySelector('.wri-name').textContent = p.name;
+    item.querySelector('.wri-meta').textContent = '☁ Cloud · ' + date;
+    item.onclick = () => openCloudProject(p.name, p.id);
+    item.querySelector('button').onclick = event => {
+      event.stopPropagation();
+      deleteCloudProject(p.name, p.id);
+    };
+    return item;
+  }));
 }
 
 // ── Open project from cloud ───────────────────────────────────────────────

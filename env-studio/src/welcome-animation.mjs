@@ -7,8 +7,9 @@ const canvas = document.getElementById('w-particle-canvas');
 const context = canvas?.getContext('2d', { alpha:true });
 const reduceMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const MODE_ORDER = ['energy', 'daylight', 'wind', 'solar'];
+const MODE_ORDER = ['energy', 'daylight', 'wind', 'carbon', 'solar'];
 const MODES = {
+  carbon:{ label:'Carbon', color:'#3de8b0', rgb:[61, 232, 176] },
   energy:{ label:'Energy', color:'#3de8b0', rgb:[61, 232, 176] },
   daylight:{ label:'Daylight', color:'#f0a832', rgb:[240, 168, 50] },
   wind:{ label:'Wind', color:'#4a9ef0', rgb:[74, 158, 240] },
@@ -105,6 +106,8 @@ function drawModeMask(maskContext, mode, side) {
     maskContext.arc(12, 12, 4, 0, Math.PI * 2);
     maskContext.stroke();
     maskContext.stroke(new Path2D('M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41'));
+  } else if (mode === 'carbon') {
+    lensStage.querySelectorAll('.carbon svg path').forEach(path => maskContext.stroke(new Path2D(path.getAttribute('d'))));
   } else if (mode === 'solar') {
     SOLAR_PANEL_PATHS.forEach(path => maskContext.stroke(new Path2D(path)));
   } else {
@@ -211,13 +214,6 @@ function updateLensWires() {
   if (!svgRect.width || !svgRect.height) return;
   const toSvgX = clientX => (clientX - svgRect.left) * 440 / svgRect.width;
   const toSvgY = clientY => (clientY - svgRect.top) * 440 / svgRect.height;
-  const angles = {
-    energy:-Math.PI * .75,
-    daylight:-Math.PI * .25,
-    wind:Math.PI * .25,
-    solar:Math.PI * .75,
-  };
-
   all('[data-lens-wire]').forEach(wire => {
     const mode = wire.dataset.lensWire;
     const label = overlay.querySelector(`[data-lens-select="${mode}"]`);
@@ -226,18 +222,12 @@ function updateLensWires() {
     const labelRect = label.getBoundingClientRect();
     const targetX = toSvgX(leftSide ? labelRect.right - 3 : labelRect.left + 3);
     const targetY = toSvgY(labelRect.top + labelRect.height / 2);
-    const angle = angles[mode];
-    const startX = 220 + Math.cos(angle) * 160;
-    const startY = 220 + Math.sin(angle) * 160;
-    const topSide = mode === 'energy' || mode === 'daylight';
-    const xDirection = leftSide ? -1 : 1;
-    const yDirection = topSide ? -1 : 1;
-    // Continue radially from the quarter midpoint: equal x/y travel makes
-    // this first signal segment exactly 45 degrees in every mode.
-    const diagonalRun = Math.abs(targetY - startY);
-    const elbowX = startX + xDirection * diagonalRun;
-    const elbowY = startY + yDirection * diagonalRun;
-    wire.setAttribute('d', `M${startX.toFixed(2)} ${startY.toFixed(2)}L${elbowX.toFixed(2)} ${elbowY.toFixed(2)}L${targetX.toFixed(2)} ${targetY.toFixed(2)}`);
+    const angle = (MODE_ORDER.indexOf(mode) - 1.75) * 2 * Math.PI / MODE_ORDER.length;
+    const point = radius => [220 + Math.cos(angle)*radius, 220 + Math.sin(angle)*radius];
+    const [x, y] = point(160);
+    const [ex, ey] = point(210);
+    const end = mode === 'carbon' ? [220, toSvgY(labelRect.top)] : [targetX,targetY];
+    wire.setAttribute('d', 'M' + [x,y] + 'L' + [ex,ey] + 'L' + end);
   });
 }
 

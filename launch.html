@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>BEM Studio — Choose a tool</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap">
   <style>
     :root { color-scheme:dark; font-family:Syne,system-ui,sans-serif; background:#080a0f; color:#e6edf7; }
     * { box-sizing:border-box; }
@@ -32,6 +31,7 @@
     @media (max-width:600px) { .tools { grid-template-columns:1fr; } }
   </style>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="account.css">
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -65,9 +65,10 @@
           <svg class="tool-icon icon-daylight"><use href="#icon-daylight"/></svg>
           <svg class="tool-icon icon-solar"><use href="#icon-solar"/></svg>
           <svg class="tool-icon icon-wind"><use href="#icon-wind"/></svg>
+          <svg class="tool-icon icon-energy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
         </div>
         <h2>ENV Studio</h2>
-        <p>Model a building once and explore energy, daylight, solar and wind. Open your ENV Studio cloud projects from the welcome screen.</p>
+        <p>Model a building once and explore energy, daylight, solar, airflow and embodied carbon. Open your ENV Studio cloud projects from the welcome screen.</p>
         <span>Open ENV Studio →</span>
       </a>
       <a class="tool" href="simulator.html">

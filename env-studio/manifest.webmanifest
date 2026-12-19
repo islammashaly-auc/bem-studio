@@ -1,7 +1,7 @@
 {
   "name": "ENV Studio",
   "short_name": "ENV Studio",
-  "description": "Multi-physics environmental design for energy, daylight, solar and wind.",
+  "description": "Multi-physics environmental design for energy, daylight, solar, airflow and embodied carbon.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
